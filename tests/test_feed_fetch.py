@@ -311,3 +311,11 @@ def test_feed_content_inline_markup_stays_attached_to_its_text(monkeypatch):
     entry = _fetch_one(monkeypatch, {"summary": "Teaser.", "content": [{"value": body}]})
 
     assert entry["content"].startswith("OpenAI ships foo(). OpenAI-backed filler text")
+
+
+def test_strip_tags_drops_comments_and_decodes_entities():
+    """A comment holding '>' leaves no '-->' behind, and entities become characters (Gemini review, #338)."""
+    assert news._strip_tags("<!-- note > here -->News") == "News"
+    assert news._strip_tags("<!-- a --><p>x</p><!-- b -->") == "x"
+    assert news._strip_tags("AT&amp;T said it&#8217;s &#163;1M") == "AT&T said it’s £1M"
+    assert news._strip_tags(None) == ""
