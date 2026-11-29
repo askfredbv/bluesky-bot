@@ -461,6 +461,19 @@ def calculate_relevance_score(item: Dict[str, Any], pub_date: datetime, recent_t
     for value in parts.values():
         score += value
     return score
+_BLOCK_TAG_RE = re.compile(
+    r"</?(?:p|br|hr|li|ul|ol|dl|dt|dd|div|h[1-6]|tr|td|th|table|blockquote|section|article|pre|figure|figcaption)\b[^>]*>",
+    re.IGNORECASE,
+)
+
+
+def _strip_tags(markup: Optional[str]) -> str:
+    """Feed HTML to plain text. A block or break tag becomes a space so <p>a</p><p>b</p>
+    is not "ab"; an inline tag is deleted so Open<em>AI</em> stays OpenAI."""
+    text = re.sub('<[^<]+?>', '', _BLOCK_TAG_RE.sub(' ', markup or ""))
+    return re.sub(r'\s+', ' ', text).strip()
+
+
 async def fetch_single_feed(
     client: httpx.AsyncClient,
     url: str,
@@ -561,9 +574,7 @@ async def fetch_single_feed(
             raw_content = first_part.get('value') if isinstance(first_part, dict) else None
             if not isinstance(raw_content, str):
                 raw_content = ""
-            # A space per tag, so <p>a</p><p>b</p> does not become "ab". The summary path
-            # still deletes tags outright; it is left as it was.
-            clean_content = re.sub(r'\s+', ' ', re.sub('<[^<]+?>', ' ', raw_content)).strip()
+            clean_content = _strip_tags(raw_content)
             if len(clean_content) >= summary_chars + FEED_CONTENT_MIN_GAIN_CHARS:
                 if len(clean_content) > FEED_SUMMARY_MAX_CHARS:
                     clean_content = clean_content[:FEED_SUMMARY_MAX_CHARS - 1] + "…"

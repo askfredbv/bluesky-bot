@@ -303,3 +303,11 @@ def test_feed_content_is_compared_against_the_uncapped_summary(monkeypatch):
     })
 
     assert "content" not in entry
+
+
+def test_feed_content_inline_markup_stays_attached_to_its_text(monkeypatch):
+    """Inline tags are deleted, not spaced: Open<em>AI</em> is OpenAI (#338 review)."""
+    body = "<p>Open<em>AI</em> ships <code>foo()</code>. <a>OpenAI</a>-backed</p>" + "<p>filler text</p>" * 30
+    entry = _fetch_one(monkeypatch, {"summary": "Teaser.", "content": [{"value": body}]})
+
+    assert entry["content"].startswith("OpenAI ships foo(). OpenAI-backed filler text")
