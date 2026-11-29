@@ -151,7 +151,7 @@ def _build_news_prompt_context(
     items = [
         {
             "title": str(item.get("title", ""))[:_NEWS_TITLE_MAX_CHARS],
-            "summary": str(item.get("description", ""))[:FEED_SUMMARY_MAX_CHARS],
+            "summary": str(item.get("content") or item.get("description", ""))[:FEED_SUMMARY_MAX_CHARS],
             "url": str(item.get("link", "")),
         }
         for item in news_items
@@ -1422,7 +1422,7 @@ async def check_curator_grounding(
     task = _CURATOR_GROUNDING_TASK.format(
         publisher=_quoted(urlparse(str(item.get("link", ""))).netloc or "unknown"),
         title=_quoted(item.get("title", ""), _NEWS_TITLE_MAX_CHARS),
-        summary=_quoted(item.get("description", ""), FEED_SUMMARY_MAX_CHARS),
+        summary=_quoted(item.get("content") or item.get("description", ""), FEED_SUMMARY_MAX_CHARS),
         post=_quoted("\n\n".join(posts)),
     )
     for reviewer in reviewers:

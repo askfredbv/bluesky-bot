@@ -174,6 +174,9 @@ FEED_SUMMARY_MAX_CHARS: int = 2000
 # Scoring keeps reading the first 500, so a feed that sends full posts does not
 # collect more keyword bonuses than one that sends a teaser (#264).
 FEED_SUMMARY_SCORING_CHARS: int = 500
+# A feed's content:encoded replaces the summary for the writer and the checker only
+# when it adds at least this much text (#316).
+FEED_CONTENT_MIN_GAIN_CHARS: int = 200
 
 # State Files
 SEEN_FILE = Path("seen_articles.json")

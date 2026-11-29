@@ -20,6 +20,7 @@ import httpx
 
 from src.config import (
     CONSENSUS_SYNERGY_BONUS,
+    FEED_CONTENT_MIN_GAIN_CHARS,
     FEED_FETCH_CONCURRENCY,
     FEED_MAX_ACCEPTED_ENTRIES_PER_FEED,
     FEED_MAX_CONNECTIONS,
@@ -544,13 +545,24 @@ async def fetch_single_feed(
             if len(clean_summary) > FEED_SUMMARY_MAX_CHARS:
                 # Mark the cut, so the writer sees the text stops here rather than ends.
                 clean_summary = clean_summary[:FEED_SUMMARY_MAX_CHARS - 1] + "…"
-            items.append({
+            item = {
                 "title": entry.title,
                 "description": clean_summary,
                 "link": normalised_link,
                 "pub_date": pub_date,
                 "source_feeds": [url],
-            })
+            }
+            # Some feeds send a one-line teaser as the summary and the article in
+            # content:encoded (#316). The writer and the grounding checker read this
+            # field when present; scoring and `description` stay on the summary.
+            content_parts = entry.get('content') or []
+            raw_content = content_parts[0].get('value', "") if content_parts else ""
+            clean_content = re.sub('<[^<]+?>', '', raw_content)
+            if len(clean_content) >= len(clean_summary) + FEED_CONTENT_MIN_GAIN_CHARS:
+                if len(clean_content) > FEED_SUMMARY_MAX_CHARS:
+                    clean_content = clean_content[:FEED_SUMMARY_MAX_CHARS - 1] + "…"
+                item["content"] = clean_content
+            items.append(item)
         if len(items) > FEED_MAX_ACCEPTED_ENTRIES_PER_FEED:
             eligible_entries = len(items)
             items = heapq.nlargest(

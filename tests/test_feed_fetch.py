@@ -203,6 +203,60 @@ def test_long_summary_is_kept_up_to_the_cap_and_marked_cut(monkeypatch):
     assert description.endswith("…")
 
 
+def _fetch_one(monkeypatch, entry_fields):
+    feed = feedparser.FeedParserDict({"bozo": 0, "entries": [feedparser.FeedParserDict({
+        "title": "Teaser post",
+        "link": "https://example.com/news/teaser",
+        "published_parsed": time.gmtime(),
+        **entry_fields,
+    })]})
+
+    async def _fake_safe_get(client, url, **kwargs):
+        return _safe_response()
+
+    monkeypatch.setattr(news, "get_with_safe_redirects", _fake_safe_get)
+    monkeypatch.setattr(news.feedparser, "parse", lambda _: feed)
+    return asyncio.run(news.fetch_single_feed(object(), "https://example.com/rss")).entries[0]
+
+
+def test_feed_content_rides_alongside_a_teaser_summary(monkeypatch):
+    """A teaser summary plus content:encoded gives the writer the article text,
+    and `description` (which scoring reads) stays the teaser (#316)."""
+    body = "Article sentence. " * 100
+    entry = _fetch_one(monkeypatch, {
+        "summary": "<p>One-line teaser.</p>",
+        "content": [{"value": "<p>" + body + "</p>"}],
+    })
+
+    assert entry["description"] == "One-line teaser."
+    assert entry["content"].startswith("Article sentence.")
+    assert len(entry["content"]) <= news.FEED_SUMMARY_MAX_CHARS
+
+
+def test_feed_content_is_capped_and_marked_cut(monkeypatch):
+    entry = _fetch_one(monkeypatch, {
+        "summary": "Teaser.",
+        "content": [{"value": "word " * 1000}],
+    })
+
+    assert len(entry["content"]) == news.FEED_SUMMARY_MAX_CHARS
+    assert entry["content"].endswith("…")
+
+
+def test_feed_content_is_ignored_when_it_adds_little(monkeypatch):
+    """A content block that merely repeats the summary changes nothing."""
+    entry = _fetch_one(monkeypatch, {
+        "summary": "A full summary of the story.",
+        "content": [{"value": "<p>A full summary of the story. Extra.</p>"}],
+    })
+
+    assert "content" not in entry
+
+
+def test_feed_without_content_has_no_content_key(monkeypatch):
+    assert "content" not in _fetch_one(monkeypatch, {"summary": "Just a summary."})
+
+
 def test_scoring_reads_only_the_first_part_of_the_summary():
     """A keyword past FEED_SUMMARY_SCORING_CHARS earns no bonus, so feeds that send
     whole posts do not outscore feeds that send teasers (#264, #306)."""
@@ -219,3 +273,4 @@ def test_scoring_reads_only_the_first_part_of_the_summary():
     filler = "x" * news.FEED_SUMMARY_SCORING_CHARS
     assert bonus("a breakthrough " + filler) > 0
     assert bonus(filler + " a breakthrough") == 0
+
