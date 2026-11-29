@@ -204,3 +204,11 @@ def test_a_corrupted_non_list_history_is_treated_as_empty():
     from src.state_store import prune_mode_topic_history
     assert prune_pioneer_recent(7) == []  # type: ignore[arg-type]
     assert prune_mode_topic_history({"mode": "mentor"}) == []
+
+
+@pytest.mark.parametrize("prompt", [config.PIONEER_PROMPT_DATED, config.PIONEER_PROMPT_UNDATED])
+def test_pioneer_prompts_do_not_tell_the_writer_the_detail_is_the_post(prompt):
+    """'The detail IS the post' contradicted 'in your own words' and 'NOT A COPY'
+    and likely drove the near-copies the share guard (#337) catches."""
+    assert "detail IS the post" not in prompt
+    assert "in your own" in prompt
