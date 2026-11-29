@@ -281,3 +281,25 @@ def test_malformed_feed_content_is_ignored_not_fatal(monkeypatch):
     for bad in ([None], ["text"], [{"value": None}], [{"value": 5}], [{}]):
         entry = _fetch_one(monkeypatch, {"summary": "Teaser.", "content": bad})
         assert "content" not in entry, bad
+
+
+def test_feed_content_keeps_words_apart_across_block_tags(monkeypatch):
+    """Adjacent block elements must not glue words together (#338 review)."""
+    body = "<p>first paragraph ends here.</p><p>second starts</p><ul><li>one</li><li>two</li></ul>" + "<p>filler text</p>" * 30
+    entry = _fetch_one(monkeypatch, {"summary": "Teaser.", "content": [{"value": body}]})
+
+    assert "here. second" in entry["content"]
+    assert "one two" in entry["content"]
+    assert "here.second" not in entry["content"]
+
+
+def test_feed_content_is_compared_against_the_uncapped_summary(monkeypatch):
+    """A summary longer than the cap is not beaten by content that is only slightly longer
+    once both are capped to the same length (#338 review)."""
+    long_summary = "s" * 5000
+    entry = _fetch_one(monkeypatch, {
+        "summary": long_summary,
+        "content": [{"value": "c" * 5100}],
+    })
+
+    assert "content" not in entry
