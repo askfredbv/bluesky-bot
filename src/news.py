@@ -10,6 +10,7 @@ imports nothing from src.utils.
 import asyncio
 import calendar
 import heapq
+import html
 import re
 from datetime import datetime, timezone, timedelta
 from typing import Any, Dict, List, Optional
@@ -469,8 +470,9 @@ _BLOCK_TAG_RE = re.compile(
 def _strip_tags(markup: Optional[str]) -> str:
     """Feed HTML to plain text. A block or break tag becomes a space so <p>a</p><p>b</p>
     is not "ab"; an inline tag is deleted so Open<em>AI</em> stays OpenAI."""
-    text = re.sub('<[^<]+?>', '', _BLOCK_TAG_RE.sub(' ', markup or ""))
-    return re.sub(r'\s+', ' ', text).strip()
+    text = re.sub(r'<!--.*?-->', '', markup or "", flags=re.DOTALL)
+    text = re.sub('<[^<]+?>', '', _BLOCK_TAG_RE.sub(' ', text))
+    return re.sub(r'\s+', ' ', html.unescape(text)).strip()
 
 
 async def fetch_single_feed(
