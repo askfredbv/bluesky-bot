@@ -22,6 +22,7 @@ import httpx
 from src.config import (
     CONSENSUS_SYNERGY_BONUS,
     FEED_CONTENT_MIN_GAIN_CHARS,
+    FEED_CONTENT_SUMMARY_LEAD_CHARS,
     FEED_FETCH_CONCURRENCY,
     FEED_MAX_ACCEPTED_ENTRIES_PER_FEED,
     FEED_MAX_CONNECTIONS,
@@ -576,8 +577,14 @@ async def fetch_single_feed(
             raw_content = first_part.get('value') if isinstance(first_part, dict) else None
             if not isinstance(raw_content, str):
                 raw_content = ""
-            clean_content = _strip_tags(raw_content)
+            # A text/plain part is already decoded: stripping tags would eat `x < y > z`.
+            part_type = str(first_part.get('type') or '').lower() if isinstance(first_part, dict) else ''
+            clean_content = (re.sub(r'\s+', ' ', raw_content).strip() if part_type == 'text/plain'
+                             else _strip_tags(raw_content))
             if len(clean_content) >= summary_chars + FEED_CONTENT_MIN_GAIN_CHARS:
+                lead = clean_summary[:FEED_CONTENT_SUMMARY_LEAD_CHARS].rstrip('…').strip()
+                if lead and lead[:80] not in clean_content:
+                    clean_content = f"{lead} {clean_content}"
                 if len(clean_content) > FEED_SUMMARY_MAX_CHARS:
                     clean_content = clean_content[:FEED_SUMMARY_MAX_CHARS - 1] + "…"
                 item["content"] = clean_content

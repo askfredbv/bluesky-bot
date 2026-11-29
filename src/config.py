@@ -177,6 +177,9 @@ FEED_SUMMARY_SCORING_CHARS: int = 500
 # A feed's content:encoded replaces the summary for the writer and the checker only
 # when it adds at least this much text (#316).
 FEED_CONTENT_MIN_GAIN_CHARS: int = 200
+# The summary's own lead rides in front of the content when the content does not repeat it:
+# an abstract can carry a hedge or attribution the article body states later or not at all.
+FEED_CONTENT_SUMMARY_LEAD_CHARS: int = 500
 
 # State Files
 SEEN_FILE = Path("seen_articles.json")

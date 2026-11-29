@@ -229,7 +229,7 @@ def test_feed_content_rides_alongside_a_teaser_summary(monkeypatch):
     })
 
     assert entry["description"] == "One-line teaser."
-    assert entry["content"].startswith("Article sentence.")
+    assert entry["content"].startswith("One-line teaser. Article sentence.")
     assert len(entry["content"]) <= news.FEED_SUMMARY_MAX_CHARS
 
 
@@ -310,7 +310,7 @@ def test_feed_content_inline_markup_stays_attached_to_its_text(monkeypatch):
     body = "<p>Open<em>AI</em> ships <code>foo()</code>. <a>OpenAI</a>-backed</p>" + "<p>filler text</p>" * 30
     entry = _fetch_one(monkeypatch, {"summary": "Teaser.", "content": [{"value": body}]})
 
-    assert entry["content"].startswith("OpenAI ships foo(). OpenAI-backed filler text")
+    assert entry["content"].startswith("Teaser. OpenAI ships foo(). OpenAI-backed filler text")
 
 
 def test_strip_tags_drops_comments_and_decodes_entities():
@@ -319,3 +319,31 @@ def test_strip_tags_drops_comments_and_decodes_entities():
     assert news._strip_tags("<!-- a --><p>x</p><!-- b -->") == "x"
     assert news._strip_tags("AT&amp;T said it&#8217;s &#163;1M") == "AT&T said it’s £1M"
     assert news._strip_tags(None) == ""
+
+
+def test_plain_text_feed_content_keeps_its_angle_brackets(monkeypatch):
+    """A text/plain content part is decoded text, not markup (#338 review)."""
+    body = "Use x < y > z when comparing. " * 12
+    entry = _fetch_one(monkeypatch, {"summary": "Teaser.", "content": [{"type": "text/plain", "value": body}]})
+    assert "x < y > z" in entry["content"]
+
+
+def test_html_feed_content_still_has_tags_stripped(monkeypatch):
+    body = "<p>Use <b>bold</b> words here. </p>" * 12
+    entry = _fetch_one(monkeypatch, {"summary": "Teaser.", "content": [{"type": "text/html", "value": body}]})
+    assert "<b>" not in entry["content"] and "bold words" in entry["content"]
+
+
+def test_content_keeps_the_summary_lead_when_it_does_not_repeat_it(monkeypatch):
+    """An abstract's hedge must not vanish behind a longer, less-qualified body (#338 review)."""
+    summary = "Researchers say, with caveats, that the effect may not generalise."
+    entry = _fetch_one(monkeypatch, {"summary": summary, "content": [{"value": "<p>" + "Body sentence. " * 30 + "</p>"}]})
+    assert entry["content"].startswith(summary)
+    assert "Body sentence." in entry["content"]
+    assert len(entry["content"]) <= news.FEED_SUMMARY_MAX_CHARS
+
+
+def test_content_that_repeats_the_summary_is_not_prefixed_twice(monkeypatch):
+    summary = "The summary opens the article and is quoted in its body."
+    entry = _fetch_one(monkeypatch, {"summary": summary, "content": [{"value": "<p>" + summary + " More. " * 60 + "</p>"}]})
+    assert entry["content"].count(summary) == 1
