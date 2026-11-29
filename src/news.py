@@ -583,7 +583,7 @@ async def fetch_single_feed(
                              else _strip_tags(raw_content))
             if len(clean_content) >= summary_chars + FEED_CONTENT_MIN_GAIN_CHARS:
                 lead = clean_summary[:FEED_CONTENT_SUMMARY_LEAD_CHARS].rstrip('…').strip()
-                if lead and lead[:80] not in clean_content:
+                if lead and lead not in clean_content:
                     clean_content = f"{lead} {clean_content}"
                 if len(clean_content) > FEED_SUMMARY_MAX_CHARS:
                     clean_content = clean_content[:FEED_SUMMARY_MAX_CHARS - 1] + "…"

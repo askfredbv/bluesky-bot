@@ -347,3 +347,12 @@ def test_content_that_repeats_the_summary_is_not_prefixed_twice(monkeypatch):
     summary = "The summary opens the article and is quoted in its body."
     entry = _fetch_one(monkeypatch, {"summary": summary, "content": [{"value": "<p>" + summary + " More. " * 60 + "</p>"}]})
     assert entry["content"].count(summary) == 1
+
+
+def test_summary_sharing_only_a_boilerplate_opening_with_content_is_kept(monkeypatch):
+    """Gemini CLI (#338 gate 7): a shared greeting must not make the summary look repeated."""
+    greeting = "Welcome to the official Acme Corp weekly newsletter, your source for company news! "
+    summary = greeting + "URGENT: The CEO has just been arrested for fraud."
+    entry = _fetch_one(monkeypatch, {"summary": summary,
+                                     "content": [{"value": "<p>" + greeting + "Launch notes. " * 60 + "</p>"}]})
+    assert "arrested for fraud" in entry["content"]
