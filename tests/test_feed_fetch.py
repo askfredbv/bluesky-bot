@@ -274,3 +274,10 @@ def test_scoring_reads_only_the_first_part_of_the_summary():
     assert bonus("a breakthrough " + filler) > 0
     assert bonus(filler + " a breakthrough") == 0
 
+
+
+def test_malformed_feed_content_is_ignored_not_fatal(monkeypatch):
+    """content:encoded of an unexpected shape must not break the feed (#338 review)."""
+    for bad in ([None], ["text"], [{"value": None}], [{"value": 5}], [{}]):
+        entry = _fetch_one(monkeypatch, {"summary": "Teaser.", "content": bad})
+        assert "content" not in entry, bad

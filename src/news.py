@@ -556,7 +556,10 @@ async def fetch_single_feed(
             # content:encoded (#316). The writer and the grounding checker read this
             # field when present; scoring and `description` stay on the summary.
             content_parts = entry.get('content') or []
-            raw_content = content_parts[0].get('value', "") if content_parts else ""
+            first_part = content_parts[0] if isinstance(content_parts, list) and content_parts else None
+            raw_content = first_part.get('value') if isinstance(first_part, dict) else None
+            if not isinstance(raw_content, str):
+                raw_content = ""
             clean_content = re.sub('<[^<]+?>', '', raw_content)
             if len(clean_content) >= len(clean_summary) + FEED_CONTENT_MIN_GAIN_CHARS:
                 if len(clean_content) > FEED_SUMMARY_MAX_CHARS:
