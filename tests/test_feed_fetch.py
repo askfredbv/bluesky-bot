@@ -238,3 +238,28 @@ def test_summary_keeps_words_apart_across_block_tags(monkeypatch):
     description = asyncio.run(news.fetch_single_feed(object(), "https://example.com/rss")).entries[0]["description"]
 
     assert description == "First ends here. Second starts one two"
+
+
+def _summary_of(monkeypatch, summary):
+    feed = feedparser.FeedParserDict({"bozo": 0, "entries": [feedparser.FeedParserDict({
+        "title": "T", "summary": summary, "link": "https://example.com/news/t",
+        "published_parsed": time.gmtime(),
+    })]})
+
+    async def _fake_safe_get(client, url, **kwargs):
+        return _safe_response()
+
+    monkeypatch.setattr(news, "get_with_safe_redirects", _fake_safe_get)
+    monkeypatch.setattr(news.feedparser, "parse", lambda _: feed)
+    return asyncio.run(news.fetch_single_feed(object(), "https://example.com/rss")).entries[0]["description"]
+
+
+def test_summary_inline_markup_stays_attached_to_its_text(monkeypatch):
+    """Inline tags are deleted, not spaced: Open<em>AI</em> is OpenAI (#339 review)."""
+    assert _summary_of(monkeypatch, "Open<em>AI</em> ships <code>foo()</code>. <a>OpenAI</a>-backed") == \
+        "OpenAI ships foo(). OpenAI-backed"
+
+
+def test_summary_of_none_is_empty_not_a_crash(monkeypatch):
+    """An explicit None summary must not raise and drop the whole feed (#339 review)."""
+    assert _summary_of(monkeypatch, None) == ""
