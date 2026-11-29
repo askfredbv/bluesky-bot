@@ -271,3 +271,17 @@ def test_strip_tags_drops_comments_and_decodes_entities():
     assert news._strip_tags("<!-- a --><p>x</p><!-- b -->") == "x"
     assert news._strip_tags("AT&amp;T said it&#8217;s &#163;1M") == "AT&T said it’s £1M"
     assert news._strip_tags(None) == ""
+
+
+def test_strip_tags_separates_other_block_elements():
+    """aside/header/main and friends are block-level too (#339 review)."""
+    assert news._strip_tags("<aside>First</aside><aside>Second</aside>") == "First Second"
+    assert news._strip_tags("<header>First</header><main>Second</main>") == "First Second"
+
+
+def test_strip_tags_unterminated_comment_drops_the_rest_in_linear_time():
+    import time
+    start = time.perf_counter()
+    assert news._strip_tags("Kept. " + "<!--" * 250_000) == "Kept."
+    news._strip_tags("<p " * 300_000)  # unterminated tags stay literal text; only the time matters
+    assert time.perf_counter() - start < 3.0  # was ~17 s at a quarter of this size
