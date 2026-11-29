@@ -219,3 +219,22 @@ def test_scoring_reads_only_the_first_part_of_the_summary():
     filler = "x" * news.FEED_SUMMARY_SCORING_CHARS
     assert bonus("a breakthrough " + filler) > 0
     assert bonus(filler + " a breakthrough") == 0
+
+
+def test_summary_keeps_words_apart_across_block_tags(monkeypatch):
+    """Adjacent block elements must not glue words together in the summary either."""
+    feed = feedparser.FeedParserDict({"bozo": 0, "entries": [feedparser.FeedParserDict({
+        "title": "Glued",
+        "summary": "<p>First ends here.</p><p>Second starts</p><ul><li>one</li><li>two</li></ul>",
+        "link": "https://example.com/news/glued",
+        "published_parsed": time.gmtime(),
+    })]})
+
+    async def _fake_safe_get(client, url, **kwargs):
+        return _safe_response()
+
+    monkeypatch.setattr(news, "get_with_safe_redirects", _fake_safe_get)
+    monkeypatch.setattr(news.feedparser, "parse", lambda _: feed)
+    description = asyncio.run(news.fetch_single_feed(object(), "https://example.com/rss")).entries[0]["description"]
+
+    assert description == "First ends here. Second starts one two"

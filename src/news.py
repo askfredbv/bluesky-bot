@@ -540,7 +540,8 @@ async def fetch_single_feed(
                 continue
 
             summary = entry.get('summary', entry.get('description', ""))
-            clean_summary = re.sub('<[^<]+?>', '', summary)
+            # A space per tag, so <p>a</p><p>b</p> does not become "ab".
+            clean_summary = re.sub(r'\s+', ' ', re.sub('<[^<]+?>', ' ', summary)).strip()
             if len(clean_summary) > FEED_SUMMARY_MAX_CHARS:
                 # Mark the cut, so the writer sees the text stops here rather than ends.
                 clean_summary = clean_summary[:FEED_SUMMARY_MAX_CHARS - 1] + "…"
