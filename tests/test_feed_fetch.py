@@ -386,3 +386,10 @@ def test_content_marks_a_shortened_summary_lead(monkeypatch):
     head, _, rest = entry["content"].partition("… ")
     assert len(head) < news.FEED_CONTENT_SUMMARY_LEAD_CHARS + 1 and head.endswith("alpha")
     assert rest.startswith("Body sentence.")
+
+
+def test_strip_tags_keeps_comparisons_that_are_not_tags():
+    """'< 0 or >' is prose, not a tag; deleting it inverts a stated bound (Gemini CLI, #338)."""
+    assert news._strip_tags("Shuts down if temperature is < 0 or > 100 degrees.") == \
+        "Shuts down if temperature is < 0 or > 100 degrees."
+    assert news._strip_tags("Keep <b>bold</b> and <!DOCTYPE html>text") == "Keep bold and text"

@@ -481,7 +481,8 @@ def _strip_tags(markup: Optional[str]) -> str:
     text = re.sub(r'<!--.*?(?:-->|\Z)', '', markup or "", flags=re.DOTALL)
     # script/style bodies are code, not prose: drop them whole (an unclosed one runs to the end).
     text = re.sub(r'<(script|style)\b[^<>]*>.*?(?:</\1\s*>|\Z)', ' ', text, flags=re.DOTALL | re.IGNORECASE)
-    text = re.sub('<[^<]+?>', '', _BLOCK_TAG_RE.sub(' ', text))
+    # A tag starts '<', '</', '<!' or '<?' and a letter; '< 0 or >' is prose (bounds, comparisons).
+    text = re.sub(r'<[/!?]?[A-Za-z][^<>]*>', '', _BLOCK_TAG_RE.sub(' ', text))
     return re.sub(r'\s+', ' ', html.unescape(text)).strip()
 
 
