@@ -479,6 +479,8 @@ def _strip_tags(markup: Optional[str]) -> str:
     # An unterminated comment runs to the end (as a browser reads it), so one match
     # consumes the rest instead of every '<!--' rescanning it.
     text = re.sub(r'<!--.*?(?:-->|\Z)', '', markup or "", flags=re.DOTALL)
+    # script/style bodies are code, not prose: drop them whole (an unclosed one runs to the end).
+    text = re.sub(r'<(script|style)\b[^<>]*>.*?(?:</\1\s*>|\Z)', ' ', text, flags=re.DOTALL | re.IGNORECASE)
     text = re.sub('<[^<]+?>', '', _BLOCK_TAG_RE.sub(' ', text))
     return re.sub(r'\s+', ' ', html.unescape(text)).strip()
 
@@ -588,8 +590,11 @@ async def fetch_single_feed(
             clean_content = (re.sub(r'\s+', ' ', raw_content).strip() if part_type == 'text/plain'
                              else _strip_tags(raw_content))
             if len(clean_content) >= summary_chars + FEED_CONTENT_MIN_GAIN_CHARS:
-                lead = clean_summary[:FEED_CONTENT_SUMMARY_LEAD_CHARS].rstrip('…').strip()
-                if lead and lead not in clean_content:
+                lead = clean_summary
+                if len(lead) > FEED_CONTENT_SUMMARY_LEAD_CHARS:
+                    # Cut at a word and mark it, so the text after the lead is not read as its continuation.
+                    lead = lead[:FEED_CONTENT_SUMMARY_LEAD_CHARS].rsplit(' ', 1)[0].rstrip() + "…"
+                if lead.rstrip('…') and lead.rstrip('…') not in clean_content:
                     clean_content = f"{lead} {clean_content}"
                 if len(clean_content) > FEED_SUMMARY_MAX_CHARS:
                     clean_content = clean_content[:FEED_SUMMARY_MAX_CHARS - 1] + "…"

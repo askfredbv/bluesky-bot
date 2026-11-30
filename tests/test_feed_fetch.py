@@ -370,3 +370,19 @@ def test_strip_tags_unterminated_comment_drops_the_rest_in_linear_time():
     assert news._strip_tags("Kept. " + "<!--" * 250_000) == "Kept."
     news._strip_tags("<p " * 300_000)  # unterminated tags stay literal text; only the time matters
     assert time.perf_counter() - start < 3.0  # was ~17 s at a quarter of this size
+
+
+def test_strip_tags_drops_script_and_style_bodies():
+    """Code is not prose and would eat the 2000-char cap (#338 review)."""
+    html_in = "<style>p{color:red}</style><script type='x'>var a = 1 < 2;</script><p>Real text.</p><SCRIPT>unclosed"
+    assert news._strip_tags(html_in) == "Real text."
+
+
+def test_content_marks_a_shortened_summary_lead(monkeypatch):
+    """A lead cut at 500 chars ends at a word with an ellipsis, not mid-word (#338 review)."""
+    summary = "alpha " * 200
+    entry = _fetch_one(monkeypatch, {"summary": summary, "content": [{"value": "<p>" + "Body sentence. " * 150 + "</p>"}]})
+    assert entry["content"].startswith("alpha alpha")
+    head, _, rest = entry["content"].partition("… ")
+    assert len(head) < news.FEED_CONTENT_SUMMARY_LEAD_CHARS + 1 and head.endswith("alpha")
+    assert rest.startswith("Body sentence.")
