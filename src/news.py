@@ -477,7 +477,8 @@ def _strip_tags(markup: Optional[str]) -> str:
     # An unterminated comment runs to the end (as a browser reads it), so one match
     # consumes the rest instead of every '<!--' rescanning it.
     text = re.sub(r'<!--.*?(?:-->|\Z)', '', markup or "", flags=re.DOTALL)
-    text = re.sub('<[^<]+?>', '', _BLOCK_TAG_RE.sub(' ', text))
+    # A tag starts '<', '</', '<!' or '<?' and a letter; '< 0 or >' is prose (bounds, comparisons).
+    text = re.sub(r'<[/!?]?[A-Za-z][^<>]*>', '', _BLOCK_TAG_RE.sub(' ', text))
     return re.sub(r'\s+', ' ', html.unescape(text)).strip()
 
 

@@ -285,3 +285,10 @@ def test_strip_tags_unterminated_comment_drops_the_rest_in_linear_time():
     assert news._strip_tags("Kept. " + "<!--" * 250_000) == "Kept."
     news._strip_tags("<p " * 300_000)  # unterminated tags stay literal text; only the time matters
     assert time.perf_counter() - start < 3.0  # was ~17 s at a quarter of this size
+
+
+def test_strip_tags_keeps_comparisons_that_are_not_tags():
+    """'< 0 or >' is prose, not a tag; deleting it inverts a stated bound (Gemini CLI, #338)."""
+    assert news._strip_tags("Shuts down if temperature is < 0 or > 100 degrees.") == \
+        "Shuts down if temperature is < 0 or > 100 degrees."
+    assert news._strip_tags("Keep <b>bold</b> and <!DOCTYPE html>text") == "Keep bold and text"
