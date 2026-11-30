@@ -597,7 +597,8 @@ async def fetch_single_feed(
                 if len(lead) > FEED_CONTENT_SUMMARY_LEAD_CHARS:
                     # Cut at a word and mark it, so the text after the lead is not read as its continuation.
                     lead = lead[:FEED_CONTENT_SUMMARY_LEAD_CHARS].rsplit(' ', 1)[0].rstrip() + "…"
-                if lead.rstrip('…') and lead.rstrip('…') not in clean_content:
+                # Repeated only past the cap would be cut off with the rest: test the part that is kept.
+                if lead.rstrip('…') and lead.rstrip('…') not in clean_content[:FEED_SUMMARY_MAX_CHARS - 1]:
                     clean_content = f"{lead} {clean_content}"
                 if len(clean_content) > FEED_SUMMARY_MAX_CHARS:
                     clean_content = clean_content[:FEED_SUMMARY_MAX_CHARS - 1] + "…"
@@ -699,6 +700,9 @@ async def fetch_news(seen_links: List[str], recent_topics: List[str], limit: int
         key = canonical_url(item['link'])
         if key in seen:
             seen[key]['source_feeds'] = list(set(seen[key]['source_feeds'] + item['source_feeds']))
+            # Feed order must not decide whether the writer gets the article or a teaser (#338 review).
+            if len(item.get('content', '')) > len(seen[key].get('content', '')):
+                seen[key]['content'] = item['content']
         else:
             seen[key] = item
     seen_canonical = {canonical_url(link) for link in seen_links}

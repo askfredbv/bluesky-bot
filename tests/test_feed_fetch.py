@@ -401,3 +401,11 @@ def test_plain_text_content_with_mime_parameters_keeps_its_angle_brackets(monkey
     entry = _fetch_one(monkeypatch, {"summary": "Teaser.",
                                      "content": [{"type": "Text/Plain; charset=utf-8", "value": body}]})
     assert "Replace <section> with <article>" in entry["content"]
+
+
+def test_summary_repeated_only_past_the_cap_is_still_prefixed(monkeypatch):
+    """Repetition that gets cut off with the rest does not count as retained (#338 review)."""
+    summary = "Hedged abstract: researchers say the effect may not generalise."
+    body = "Filler sentence. " * 200 + summary  # the repeat sits beyond the 2000-char cap
+    entry = _fetch_one(monkeypatch, {"summary": summary, "content": [{"value": "<p>" + body + "</p>"}]})
+    assert entry["content"].startswith(summary)
