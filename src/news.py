@@ -587,7 +587,9 @@ async def fetch_single_feed(
             if not isinstance(raw_content, str):
                 raw_content = ""
             # A text/plain part is already decoded: stripping tags would eat `x < y > z`.
-            part_type = str(first_part.get('type') or '').lower() if isinstance(first_part, dict) else ''
+            # Drop MIME parameters: feedparser keeps "text/plain; charset=utf-8" verbatim.
+            part_type = (str(first_part.get('type') or '').split(';')[0].strip().lower()
+                         if isinstance(first_part, dict) else '')
             clean_content = (re.sub(r'\s+', ' ', raw_content).strip() if part_type == 'text/plain'
                              else _strip_tags(raw_content))
             if len(clean_content) >= summary_chars + FEED_CONTENT_MIN_GAIN_CHARS:

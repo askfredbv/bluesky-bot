@@ -393,3 +393,11 @@ def test_strip_tags_keeps_comparisons_that_are_not_tags():
     assert news._strip_tags("Shuts down if temperature is < 0 or > 100 degrees.") == \
         "Shuts down if temperature is < 0 or > 100 degrees."
     assert news._strip_tags("Keep <b>bold</b> and <!DOCTYPE html>text") == "Keep bold and text"
+
+
+def test_plain_text_content_with_mime_parameters_keeps_its_angle_brackets(monkeypatch):
+    """feedparser keeps 'text/plain; charset=utf-8' verbatim (#338 review)."""
+    body = "Replace <section> with <article> in the markup. " * 12
+    entry = _fetch_one(monkeypatch, {"summary": "Teaser.",
+                                     "content": [{"type": "Text/Plain; charset=utf-8", "value": body}]})
+    assert "Replace <section> with <article>" in entry["content"]
