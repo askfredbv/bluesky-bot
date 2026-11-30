@@ -356,3 +356,17 @@ def test_summary_sharing_only_a_boilerplate_opening_with_content_is_kept(monkeyp
     entry = _fetch_one(monkeypatch, {"summary": summary,
                                      "content": [{"value": "<p>" + greeting + "Launch notes. " * 60 + "</p>"}]})
     assert "arrested for fraud" in entry["content"]
+
+
+def test_strip_tags_separates_other_block_elements():
+    """aside/header/main and friends are block-level too (#339 review)."""
+    assert news._strip_tags("<aside>First</aside><aside>Second</aside>") == "First Second"
+    assert news._strip_tags("<header>First</header><main>Second</main>") == "First Second"
+
+
+def test_strip_tags_unterminated_comment_drops_the_rest_in_linear_time():
+    import time
+    start = time.perf_counter()
+    assert news._strip_tags("Kept. " + "<!--" * 250_000) == "Kept."
+    news._strip_tags("<p " * 300_000)  # unterminated tags stay literal text; only the time matters
+    assert time.perf_counter() - start < 3.0  # was ~17 s at a quarter of this size

@@ -464,7 +464,11 @@ def calculate_relevance_score(item: Dict[str, Any], pub_date: datetime, recent_t
         score += value
     return score
 _BLOCK_TAG_RE = re.compile(
-    r"</?(?:p|br|hr|li|ul|ol|dl|dt|dd|div|h[1-6]|tr|td|th|table|blockquote|section|article|pre|figure|figcaption)\b[^>]*>",
+    r"</?(?:p|br|hr|li|ul|ol|dl|dt|dd|div|h[1-6]|tr|td|th|table|blockquote|section|article|pre|figure|figcaption"
+    r"|aside|header|footer|main|nav|details|summary|address|form|fieldset|legend|caption|thead|tbody|tfoot|hgroup|menu)"
+    # [^<>]*, not [^>]*: a tag with no closing '>' stops at the next '<', so unterminated
+    # tags cannot rescan the rest of the input from every start (quadratic, #339 review).
+    r"\b[^<>]*>",
     re.IGNORECASE,
 )
 
@@ -472,7 +476,9 @@ _BLOCK_TAG_RE = re.compile(
 def _strip_tags(markup: Optional[str]) -> str:
     """Feed HTML to plain text. A block or break tag becomes a space so <p>a</p><p>b</p>
     is not "ab"; an inline tag is deleted so Open<em>AI</em> stays OpenAI."""
-    text = re.sub(r'<!--.*?-->', '', markup or "", flags=re.DOTALL)
+    # An unterminated comment runs to the end (as a browser reads it), so one match
+    # consumes the rest instead of every '<!--' rescanning it.
+    text = re.sub(r'<!--.*?(?:-->|\Z)', '', markup or "", flags=re.DOTALL)
     text = re.sub('<[^<]+?>', '', _BLOCK_TAG_RE.sub(' ', text))
     return re.sub(r'\s+', ' ', html.unescape(text)).strip()
 
