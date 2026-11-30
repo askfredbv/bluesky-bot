@@ -10,6 +10,7 @@ imports nothing from src.utils.
 import asyncio
 import calendar
 import heapq
+import html
 import re
 from datetime import datetime, timezone, timedelta
 from typing import Any, Dict, List, Optional
@@ -460,6 +461,27 @@ def calculate_relevance_score(item: Dict[str, Any], pub_date: datetime, recent_t
     for value in parts.values():
         score += value
     return score
+_BLOCK_TAG_RE = re.compile(
+    r"</?(?:p|br|hr|li|ul|ol|dl|dt|dd|div|h[1-6]|tr|td|th|table|blockquote|section|article|pre|figure|figcaption"
+    r"|aside|header|footer|main|nav|details|summary|address|form|fieldset|legend|caption|thead|tbody|tfoot|hgroup|menu)"
+    # [^<>]*, not [^>]*: a tag with no closing '>' stops at the next '<', so unterminated
+    # tags cannot rescan the rest of the input from every start (quadratic, #339 review).
+    r"\b[^<>]*>",
+    re.IGNORECASE,
+)
+
+
+def _strip_tags(markup: Optional[str]) -> str:
+    """Feed HTML to plain text. A block or break tag becomes a space so <p>a</p><p>b</p>
+    is not "ab"; an inline tag is deleted so Open<em>AI</em> stays OpenAI."""
+    # An unterminated comment runs to the end (as a browser reads it), so one match
+    # consumes the rest instead of every '<!--' rescanning it.
+    text = re.sub(r'<!--.*?(?:-->|\Z)', '', markup or "", flags=re.DOTALL)
+    # A tag starts '<', '</', '<!' or '<?' and a letter; '< 0 or >' is prose (bounds, comparisons).
+    text = re.sub(r'<[/!?]?[A-Za-z][^<>]*>', '', _BLOCK_TAG_RE.sub(' ', text))
+    return re.sub(r'\s+', ' ', html.unescape(text)).strip()
+
+
 async def fetch_single_feed(
     client: httpx.AsyncClient,
     url: str,
@@ -540,7 +562,7 @@ async def fetch_single_feed(
                 continue
 
             summary = entry.get('summary', entry.get('description', ""))
-            clean_summary = re.sub('<[^<]+?>', '', summary)
+            clean_summary = _strip_tags(summary)
             if len(clean_summary) > FEED_SUMMARY_MAX_CHARS:
                 # Mark the cut, so the writer sees the text stops here rather than ends.
                 clean_summary = clean_summary[:FEED_SUMMARY_MAX_CHARS - 1] + "…"

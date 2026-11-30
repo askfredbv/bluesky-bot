@@ -219,3 +219,76 @@ def test_scoring_reads_only_the_first_part_of_the_summary():
     filler = "x" * news.FEED_SUMMARY_SCORING_CHARS
     assert bonus("a breakthrough " + filler) > 0
     assert bonus(filler + " a breakthrough") == 0
+
+
+def test_summary_keeps_words_apart_across_block_tags(monkeypatch):
+    """Adjacent block elements must not glue words together in the summary either."""
+    feed = feedparser.FeedParserDict({"bozo": 0, "entries": [feedparser.FeedParserDict({
+        "title": "Glued",
+        "summary": "<p>First ends here.</p><p>Second starts</p><ul><li>one</li><li>two</li></ul>",
+        "link": "https://example.com/news/glued",
+        "published_parsed": time.gmtime(),
+    })]})
+
+    async def _fake_safe_get(client, url, **kwargs):
+        return _safe_response()
+
+    monkeypatch.setattr(news, "get_with_safe_redirects", _fake_safe_get)
+    monkeypatch.setattr(news.feedparser, "parse", lambda _: feed)
+    description = asyncio.run(news.fetch_single_feed(object(), "https://example.com/rss")).entries[0]["description"]
+
+    assert description == "First ends here. Second starts one two"
+
+
+def _summary_of(monkeypatch, summary):
+    feed = feedparser.FeedParserDict({"bozo": 0, "entries": [feedparser.FeedParserDict({
+        "title": "T", "summary": summary, "link": "https://example.com/news/t",
+        "published_parsed": time.gmtime(),
+    })]})
+
+    async def _fake_safe_get(client, url, **kwargs):
+        return _safe_response()
+
+    monkeypatch.setattr(news, "get_with_safe_redirects", _fake_safe_get)
+    monkeypatch.setattr(news.feedparser, "parse", lambda _: feed)
+    return asyncio.run(news.fetch_single_feed(object(), "https://example.com/rss")).entries[0]["description"]
+
+
+def test_summary_inline_markup_stays_attached_to_its_text(monkeypatch):
+    """Inline tags are deleted, not spaced: Open<em>AI</em> is OpenAI (#339 review)."""
+    assert _summary_of(monkeypatch, "Open<em>AI</em> ships <code>foo()</code>. <a>OpenAI</a>-backed") == \
+        "OpenAI ships foo(). OpenAI-backed"
+
+
+def test_summary_of_none_is_empty_not_a_crash(monkeypatch):
+    """An explicit None summary must not raise and drop the whole feed (#339 review)."""
+    assert _summary_of(monkeypatch, None) == ""
+
+
+def test_strip_tags_drops_comments_and_decodes_entities():
+    """A comment holding '>' leaves no '-->' behind, and entities become characters (Gemini review, #338)."""
+    assert news._strip_tags("<!-- note > here -->News") == "News"
+    assert news._strip_tags("<!-- a --><p>x</p><!-- b -->") == "x"
+    assert news._strip_tags("AT&amp;T said it&#8217;s &#163;1M") == "AT&T said it’s £1M"
+    assert news._strip_tags(None) == ""
+
+
+def test_strip_tags_separates_other_block_elements():
+    """aside/header/main and friends are block-level too (#339 review)."""
+    assert news._strip_tags("<aside>First</aside><aside>Second</aside>") == "First Second"
+    assert news._strip_tags("<header>First</header><main>Second</main>") == "First Second"
+
+
+def test_strip_tags_unterminated_comment_drops_the_rest_in_linear_time():
+    import time
+    start = time.perf_counter()
+    assert news._strip_tags("Kept. " + "<!--" * 250_000) == "Kept."
+    news._strip_tags("<p " * 300_000)  # unterminated tags stay literal text; only the time matters
+    assert time.perf_counter() - start < 3.0  # was ~17 s at a quarter of this size
+
+
+def test_strip_tags_keeps_comparisons_that_are_not_tags():
+    """'< 0 or >' is prose, not a tag; deleting it inverts a stated bound (Gemini CLI, #338)."""
+    assert news._strip_tags("Shuts down if temperature is < 0 or > 100 degrees.") == \
+        "Shuts down if temperature is < 0 or > 100 degrees."
+    assert news._strip_tags("Keep <b>bold</b> and <!DOCTYPE html>text") == "Keep bold and text"
