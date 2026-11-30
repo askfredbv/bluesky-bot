@@ -538,3 +538,12 @@ def test_trusted_feed_health_is_still_written_back(monkeypatch):
 
     assert len(calls["saved"]) == 1
 
+
+
+def test_duplicate_urls_keep_the_richer_content_whatever_the_feed_order(monkeypatch):
+    """A teaser copy seen first must not hide the full-text copy of the same article (#338 review)."""
+    teaser = _story(1, 1.0)
+    full = dict(_story(1, 1.0), content="Full article text. " * 40)
+    result, _calls, _health = _run_news(monkeypatch, [teaser, full])
+    picked = [i for i in (result if isinstance(result, list) else result[0]) if i["link"] == teaser["link"]]
+    assert picked and picked[0].get("content", "").startswith("Full article text.")

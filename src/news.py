@@ -21,6 +21,8 @@ import httpx
 
 from src.config import (
     CONSENSUS_SYNERGY_BONUS,
+    FEED_CONTENT_MIN_GAIN_CHARS,
+    FEED_CONTENT_SUMMARY_LEAD_CHARS,
     FEED_FETCH_CONCURRENCY,
     FEED_MAX_ACCEPTED_ENTRIES_PER_FEED,
     FEED_MAX_CONNECTIONS,
@@ -477,6 +479,8 @@ def _strip_tags(markup: Optional[str]) -> str:
     # An unterminated comment runs to the end (as a browser reads it), so one match
     # consumes the rest instead of every '<!--' rescanning it.
     text = re.sub(r'<!--.*?(?:-->|\Z)', '', markup or "", flags=re.DOTALL)
+    # script/style bodies are code, not prose: drop them whole (an unclosed one runs to the end).
+    text = re.sub(r'<(script|style)\b[^<>]*>.*?(?:</\1\s*>|\Z)', ' ', text, flags=re.DOTALL | re.IGNORECASE)
     # A tag starts '<', '</', '<!' or '<?' and a letter; '< 0 or >' is prose (bounds, comparisons).
     text = re.sub(r'<[/!?]?[A-Za-z][^<>]*>', '', _BLOCK_TAG_RE.sub(' ', text))
     return re.sub(r'\s+', ' ', html.unescape(text)).strip()
@@ -563,16 +567,43 @@ async def fetch_single_feed(
 
             summary = entry.get('summary', entry.get('description', ""))
             clean_summary = _strip_tags(summary)
+            summary_chars = len(clean_summary)  # before the cap: the content test compares against it
             if len(clean_summary) > FEED_SUMMARY_MAX_CHARS:
                 # Mark the cut, so the writer sees the text stops here rather than ends.
                 clean_summary = clean_summary[:FEED_SUMMARY_MAX_CHARS - 1] + "…"
-            items.append({
+            item = {
                 "title": entry.title,
                 "description": clean_summary,
                 "link": normalised_link,
                 "pub_date": pub_date,
                 "source_feeds": [url],
-            })
+            }
+            # Some feeds send a one-line teaser as the summary and the article in
+            # content:encoded (#316). The writer and the grounding checker read this
+            # field when present; scoring and `description` stay on the summary.
+            content_parts = entry.get('content') or []
+            first_part = content_parts[0] if isinstance(content_parts, list) and content_parts else None
+            raw_content = first_part.get('value') if isinstance(first_part, dict) else None
+            if not isinstance(raw_content, str):
+                raw_content = ""
+            # A text/plain part is already decoded: stripping tags would eat `x < y > z`.
+            # Drop MIME parameters: feedparser keeps "text/plain; charset=utf-8" verbatim.
+            part_type = (str(first_part.get('type') or '').split(';')[0].strip().lower()
+                         if isinstance(first_part, dict) else '')
+            clean_content = (re.sub(r'\s+', ' ', raw_content).strip() if part_type == 'text/plain'
+                             else _strip_tags(raw_content))
+            if len(clean_content) >= summary_chars + FEED_CONTENT_MIN_GAIN_CHARS:
+                lead = clean_summary
+                if len(lead) > FEED_CONTENT_SUMMARY_LEAD_CHARS:
+                    # Cut at a word and mark it, so the text after the lead is not read as its continuation.
+                    lead = lead[:FEED_CONTENT_SUMMARY_LEAD_CHARS].rsplit(' ', 1)[0].rstrip() + "…"
+                # Repeated only past the cap would be cut off with the rest: test the part that is kept.
+                if lead.rstrip('…') and lead.rstrip('…') not in clean_content[:FEED_SUMMARY_MAX_CHARS - 1]:
+                    clean_content = f"{lead} {clean_content}"
+                if len(clean_content) > FEED_SUMMARY_MAX_CHARS:
+                    clean_content = clean_content[:FEED_SUMMARY_MAX_CHARS - 1] + "…"
+                item["content"] = clean_content
+            items.append(item)
         if len(items) > FEED_MAX_ACCEPTED_ENTRIES_PER_FEED:
             eligible_entries = len(items)
             items = heapq.nlargest(
@@ -669,6 +700,9 @@ async def fetch_news(seen_links: List[str], recent_topics: List[str], limit: int
         key = canonical_url(item['link'])
         if key in seen:
             seen[key]['source_feeds'] = list(set(seen[key]['source_feeds'] + item['source_feeds']))
+            # Feed order must not decide whether the writer gets the article or a teaser (#338 review).
+            if len(item.get('content', '')) > len(seen[key].get('content', '')):
+                seen[key]['content'] = item['content']
         else:
             seen[key] = item
     seen_canonical = {canonical_url(link) for link in seen_links}

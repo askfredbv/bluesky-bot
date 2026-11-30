@@ -203,6 +203,60 @@ def test_long_summary_is_kept_up_to_the_cap_and_marked_cut(monkeypatch):
     assert description.endswith("…")
 
 
+def _fetch_one(monkeypatch, entry_fields):
+    feed = feedparser.FeedParserDict({"bozo": 0, "entries": [feedparser.FeedParserDict({
+        "title": "Teaser post",
+        "link": "https://example.com/news/teaser",
+        "published_parsed": time.gmtime(),
+        **entry_fields,
+    })]})
+
+    async def _fake_safe_get(client, url, **kwargs):
+        return _safe_response()
+
+    monkeypatch.setattr(news, "get_with_safe_redirects", _fake_safe_get)
+    monkeypatch.setattr(news.feedparser, "parse", lambda _: feed)
+    return asyncio.run(news.fetch_single_feed(object(), "https://example.com/rss")).entries[0]
+
+
+def test_feed_content_rides_alongside_a_teaser_summary(monkeypatch):
+    """A teaser summary plus content:encoded gives the writer the article text,
+    and `description` (which scoring reads) stays the teaser (#316)."""
+    body = "Article sentence. " * 100
+    entry = _fetch_one(monkeypatch, {
+        "summary": "<p>One-line teaser.</p>",
+        "content": [{"value": "<p>" + body + "</p>"}],
+    })
+
+    assert entry["description"] == "One-line teaser."
+    assert entry["content"].startswith("One-line teaser. Article sentence.")
+    assert len(entry["content"]) <= news.FEED_SUMMARY_MAX_CHARS
+
+
+def test_feed_content_is_capped_and_marked_cut(monkeypatch):
+    entry = _fetch_one(monkeypatch, {
+        "summary": "Teaser.",
+        "content": [{"value": "word " * 1000}],
+    })
+
+    assert len(entry["content"]) == news.FEED_SUMMARY_MAX_CHARS
+    assert entry["content"].endswith("…")
+
+
+def test_feed_content_is_ignored_when_it_adds_little(monkeypatch):
+    """A content block that merely repeats the summary changes nothing."""
+    entry = _fetch_one(monkeypatch, {
+        "summary": "A full summary of the story.",
+        "content": [{"value": "<p>A full summary of the story. Extra.</p>"}],
+    })
+
+    assert "content" not in entry
+
+
+def test_feed_without_content_has_no_content_key(monkeypatch):
+    assert "content" not in _fetch_one(monkeypatch, {"summary": "Just a summary."})
+
+
 def test_scoring_reads_only_the_first_part_of_the_summary():
     """A keyword past FEED_SUMMARY_SCORING_CHARS earns no bonus, so feeds that send
     whole posts do not outscore feeds that send teasers (#264, #306)."""
@@ -221,6 +275,42 @@ def test_scoring_reads_only_the_first_part_of_the_summary():
     assert bonus(filler + " a breakthrough") == 0
 
 
+
+def test_malformed_feed_content_is_ignored_not_fatal(monkeypatch):
+    """content:encoded of an unexpected shape must not break the feed (#338 review)."""
+    for bad in ([None], ["text"], [{"value": None}], [{"value": 5}], [{}]):
+        entry = _fetch_one(monkeypatch, {"summary": "Teaser.", "content": bad})
+        assert "content" not in entry, bad
+
+
+def test_feed_content_keeps_words_apart_across_block_tags(monkeypatch):
+    """Adjacent block elements must not glue words together (#338 review)."""
+    body = "<p>first paragraph ends here.</p><p>second starts</p><ul><li>one</li><li>two</li></ul>" + "<p>filler text</p>" * 30
+    entry = _fetch_one(monkeypatch, {"summary": "Teaser.", "content": [{"value": body}]})
+
+    assert "here. second" in entry["content"]
+    assert "one two" in entry["content"]
+    assert "here.second" not in entry["content"]
+
+
+def test_feed_content_is_compared_against_the_uncapped_summary(monkeypatch):
+    """A summary longer than the cap is not beaten by content that is only slightly longer
+    once both are capped to the same length (#338 review)."""
+    long_summary = "s" * 5000
+    entry = _fetch_one(monkeypatch, {
+        "summary": long_summary,
+        "content": [{"value": "c" * 5100}],
+    })
+
+    assert "content" not in entry
+
+
+def test_feed_content_inline_markup_stays_attached_to_its_text(monkeypatch):
+    """Inline tags are deleted, not spaced: Open<em>AI</em> is OpenAI (#338 review)."""
+    body = "<p>Open<em>AI</em> ships <code>foo()</code>. <a>OpenAI</a>-backed</p>" + "<p>filler text</p>" * 30
+    entry = _fetch_one(monkeypatch, {"summary": "Teaser.", "content": [{"value": body}]})
+
+    assert entry["content"].startswith("Teaser. OpenAI ships foo(). OpenAI-backed filler text")
 def test_summary_keeps_words_apart_across_block_tags(monkeypatch):
     """Adjacent block elements must not glue words together in the summary either."""
     feed = feedparser.FeedParserDict({"bozo": 0, "entries": [feedparser.FeedParserDict({
@@ -273,6 +363,43 @@ def test_strip_tags_drops_comments_and_decodes_entities():
     assert news._strip_tags(None) == ""
 
 
+def test_plain_text_feed_content_keeps_its_angle_brackets(monkeypatch):
+    """A text/plain content part is decoded text, not markup (#338 review)."""
+    body = "Use x < y > z when comparing. " * 12
+    entry = _fetch_one(monkeypatch, {"summary": "Teaser.", "content": [{"type": "text/plain", "value": body}]})
+    assert "x < y > z" in entry["content"]
+
+
+def test_html_feed_content_still_has_tags_stripped(monkeypatch):
+    body = "<p>Use <b>bold</b> words here. </p>" * 12
+    entry = _fetch_one(monkeypatch, {"summary": "Teaser.", "content": [{"type": "text/html", "value": body}]})
+    assert "<b>" not in entry["content"] and "bold words" in entry["content"]
+
+
+def test_content_keeps_the_summary_lead_when_it_does_not_repeat_it(monkeypatch):
+    """An abstract's hedge must not vanish behind a longer, less-qualified body (#338 review)."""
+    summary = "Researchers say, with caveats, that the effect may not generalise."
+    entry = _fetch_one(monkeypatch, {"summary": summary, "content": [{"value": "<p>" + "Body sentence. " * 30 + "</p>"}]})
+    assert entry["content"].startswith(summary)
+    assert "Body sentence." in entry["content"]
+    assert len(entry["content"]) <= news.FEED_SUMMARY_MAX_CHARS
+
+
+def test_content_that_repeats_the_summary_is_not_prefixed_twice(monkeypatch):
+    summary = "The summary opens the article and is quoted in its body."
+    entry = _fetch_one(monkeypatch, {"summary": summary, "content": [{"value": "<p>" + summary + " More. " * 60 + "</p>"}]})
+    assert entry["content"].count(summary) == 1
+
+
+def test_summary_sharing_only_a_boilerplate_opening_with_content_is_kept(monkeypatch):
+    """Gemini CLI (#338 gate 7): a shared greeting must not make the summary look repeated."""
+    greeting = "Welcome to the official Acme Corp weekly newsletter, your source for company news! "
+    summary = greeting + "URGENT: The CEO has just been arrested for fraud."
+    entry = _fetch_one(monkeypatch, {"summary": summary,
+                                     "content": [{"value": "<p>" + greeting + "Launch notes. " * 60 + "</p>"}]})
+    assert "arrested for fraud" in entry["content"]
+
+
 def test_strip_tags_separates_other_block_elements():
     """aside/header/main and friends are block-level too (#339 review)."""
     assert news._strip_tags("<aside>First</aside><aside>Second</aside>") == "First Second"
@@ -287,8 +414,40 @@ def test_strip_tags_unterminated_comment_drops_the_rest_in_linear_time():
     assert time.perf_counter() - start < 3.0  # was ~17 s at a quarter of this size
 
 
+def test_strip_tags_drops_script_and_style_bodies():
+    """Code is not prose and would eat the 2000-char cap (#338 review)."""
+    html_in = "<style>p{color:red}</style><script type='x'>var a = 1 < 2;</script><p>Real text.</p><SCRIPT>unclosed"
+    assert news._strip_tags(html_in) == "Real text."
+
+
+def test_content_marks_a_shortened_summary_lead(monkeypatch):
+    """A lead cut at 500 chars ends at a word with an ellipsis, not mid-word (#338 review)."""
+    summary = "alpha " * 200
+    entry = _fetch_one(monkeypatch, {"summary": summary, "content": [{"value": "<p>" + "Body sentence. " * 150 + "</p>"}]})
+    assert entry["content"].startswith("alpha alpha")
+    head, _, rest = entry["content"].partition("… ")
+    assert len(head) < news.FEED_CONTENT_SUMMARY_LEAD_CHARS + 1 and head.endswith("alpha")
+    assert rest.startswith("Body sentence.")
+
+
 def test_strip_tags_keeps_comparisons_that_are_not_tags():
     """'< 0 or >' is prose, not a tag; deleting it inverts a stated bound (Gemini CLI, #338)."""
     assert news._strip_tags("Shuts down if temperature is < 0 or > 100 degrees.") == \
         "Shuts down if temperature is < 0 or > 100 degrees."
     assert news._strip_tags("Keep <b>bold</b> and <!DOCTYPE html>text") == "Keep bold and text"
+
+
+def test_plain_text_content_with_mime_parameters_keeps_its_angle_brackets(monkeypatch):
+    """feedparser keeps 'text/plain; charset=utf-8' verbatim (#338 review)."""
+    body = "Replace <section> with <article> in the markup. " * 12
+    entry = _fetch_one(monkeypatch, {"summary": "Teaser.",
+                                     "content": [{"type": "Text/Plain; charset=utf-8", "value": body}]})
+    assert "Replace <section> with <article>" in entry["content"]
+
+
+def test_summary_repeated_only_past_the_cap_is_still_prefixed(monkeypatch):
+    """Repetition that gets cut off with the rest does not count as retained (#338 review)."""
+    summary = "Hedged abstract: researchers say the effect may not generalise."
+    body = "Filler sentence. " * 200 + summary  # the repeat sits beyond the 2000-char cap
+    entry = _fetch_one(monkeypatch, {"summary": summary, "content": [{"value": "<p>" + body + "</p>"}]})
+    assert entry["content"].startswith(summary)
