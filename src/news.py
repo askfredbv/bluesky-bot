@@ -566,7 +566,7 @@ async def fetch_single_feed(
                 continue
 
             summary = entry.get('summary', entry.get('description', ""))
-            clean_summary = re.sub('<[^<]+?>', '', summary)
+            clean_summary = _strip_tags(summary)
             summary_chars = len(clean_summary)  # before the cap: the content test compares against it
             if len(clean_summary) > FEED_SUMMARY_MAX_CHARS:
                 # Mark the cut, so the writer sees the text stops here rather than ends.

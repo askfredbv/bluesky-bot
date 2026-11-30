@@ -717,7 +717,7 @@ def _build_pioneer_task(pioneer: Dict[str, Any]) -> str:
         link_directive = (
             "No URL is required for this entry: write the post as a complete observation. "
             "Do NOT invent or fabricate a URL. Do NOT add 'Source:' references or '(via …)' "
-            "attributions for sources we have not provided. The detail above is the post.\n"
+            "attributions for sources we have not provided. The post stays on the detail above.\n"
         )
     if pool == "dated":
         return PIONEER_PROMPT_DATED.format(

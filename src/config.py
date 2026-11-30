@@ -850,7 +850,7 @@ PIONEER_PROMPT_DATED: str = (
     "{link_line}\n"
     "WRITE THE POST:\n"
     "- ONE single post. Open with 'On this day in {year},' or a quieter variant ('{year}.', 'In {year},').\n"
-    "- The detail IS the post. No moral, no 'and that's why we should…', no link to the present.\n"
+    "- The detail is the subject: stay on it, in your own sentences. No moral, no 'and that's why we should…', no link to the present.\n"
     + _PIONEER_TRUTH_RULE +
     "- All voice rules from the style guide apply: first-person where natural, no hype words, no reader-bait\n"
     "  questions, default zero hashtags (max 1 if it's a clear topic anchor).\n"
@@ -867,7 +867,7 @@ PIONEER_PROMPT_UNDATED: str = (
     "{link_line}\n"
     "WRITE THE POST:\n"
     "- ONE single post. Lead with the detail directly. NEVER use 'Did you know', 'Fun fact', 'TIL', or 'Today I learned' as openers.\n"
-    "- The detail IS the post. No moral, no link to the present, no 'this reminds us that…'.\n"
+    "- The detail is the subject: stay on it, in your own sentences. No moral, no link to the present, no 'this reminds us that…'.\n"
     + _PIONEER_TRUTH_RULE +
     "- All voice rules from the style guide apply: first-person where natural, no hype words, no reader-bait\n"
     "  questions, default zero hashtags (max 1 if it's a clear topic anchor).\n"
