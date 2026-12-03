@@ -18,6 +18,7 @@ from src.config import (
     FEED_BACKOFF_AFTER_FAILURES,
     FEED_BACKOFF_BASE_DAYS,
     FEED_BACKOFF_MAX_DAYS,
+    FEED_BACKOFF_MIN_SPAN_DAYS,
     FEED_HEALTH_BROKEN_AFTER_DAYS,
     FEED_HEALTH_STALE_AFTER_DAYS,
     FEED_HEALTH_STALE_EXEMPT,
@@ -268,21 +269,31 @@ def feeds_in_backoff(
     now = now or datetime.now(timezone.utc)
     skipped: Dict[str, int] = {}
     for url, entry in (feed_health.get("feeds") or {}).items():
+        if not isinstance(entry, dict):
+            continue
         failures = 0
+        streak_start: Optional[str] = None
         for attempt in reversed(entry.get("recent_attempts") or []):
+            if not isinstance(attempt, dict):
+                continue
             if attempt.get("ok", True):
                 break
             failures += 1
+            streak_start = attempt.get("at")
         if failures < FEED_BACKOFF_AFTER_FAILURES:
             continue
-        age = _iso_age_days(entry.get("last_fetch_at"), now)
-        if age is None:
+        # Failures must span real time, not just pile up: see config.
+        streak_age = _iso_age_days(streak_start, now)
+        last_age = _iso_age_days(entry.get("last_fetch_at"), now)
+        if streak_age is None or last_age is None:
+            continue
+        if streak_age - last_age < FEED_BACKOFF_MIN_SPAN_DAYS:
             continue
         wait = min(
             FEED_BACKOFF_BASE_DAYS * 2 ** (failures - FEED_BACKOFF_AFTER_FAILURES),
             FEED_BACKOFF_MAX_DAYS,
         )
-        if age < wait:
+        if last_age < wait:
             skipped[url] = failures
     return skipped
 

@@ -11,12 +11,16 @@ NOW = datetime(2026, 12, 3, 8, 0, tzinfo=timezone.utc)
 URL = "https://dead.example/feed"
 
 
-def _health(oks, days_ago):
-    """One feed whose attempts are `oks` (oldest first), last tried `days_ago`."""
-    last = (NOW - timedelta(days=days_ago)).isoformat()
+def _health(oks, days_ago, step=1.0):
+    """One feed whose attempts are `oks` (oldest first), `step` days apart, the
+    newest `days_ago` days before NOW."""
+    attempts = [
+        {"at": (NOW - timedelta(days=days_ago + step * (len(oks) - 1 - i))).isoformat(), "ok": ok}
+        for i, ok in enumerate(oks)
+    ]
     return {"feeds": {URL: {
-        "last_fetch_at": last,
-        "recent_attempts": [{"at": last, "ok": ok} for ok in oks],
+        "last_fetch_at": attempts[-1]["at"] if attempts else None,
+        "recent_attempts": attempts,
     }}}
 
 
@@ -28,6 +32,12 @@ def test_three_failures_skip_for_two_days_then_retry():
     health = _health([False, False, False], 1.0)
     assert feeds_in_backoff(health, now=NOW) == {URL: 3}
     health = _health([False, False, False], 2.0)
+    assert feeds_in_backoff(health, now=NOW) == {}
+
+
+def test_three_failures_inside_a_day_are_not_enough():
+    # Morning, afternoon and next morning: three fetches, one bad day.
+    health = _health([False] * 3, 0.1, step=0.4)
     assert feeds_in_backoff(health, now=NOW) == {}
 
 

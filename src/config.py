@@ -212,12 +212,16 @@ FEED_HEALTH_RECENT_ATTEMPTS_LIMIT: int = 28  # ~2 weeks at 2 runs/day
 # morning Curator run only), but these thresholds hold at any cadence.
 FEED_HEALTH_BROKEN_AFTER_DAYS: int = 3
 # Feed backoff (2026-12-03, from BluBot's feed_vanguard). A feed that has failed
-# FEED_BACKOFF_AFTER_FAILURES fetches in a row is left alone for
+# FEED_BACKOFF_AFTER_FAILURES fetches in a row, over at least
+# FEED_BACKOFF_MIN_SPAN_DAYS, is left alone for
 # FEED_BACKOFF_BASE_DAYS * 2**(failures - AFTER) days (capped), counted from its
-# last real attempt, then tried once; one success resets it. The first threshold
-# matches BROKEN_AFTER_DAYS because feeds are fetched once a day. "Failure" is a
-# transport failure (ok=False), never a quiet feed: STALE feeds keep being fetched.
+# last real attempt, then tried once; one success resets it. The span is there
+# because fetch count is not time: the afternoon run fetches too when it has no
+# Pioneer entry, so three failures can arrive inside a day, and one bad day must
+# not become a two-day coverage gap. "Failure" is a transport failure (ok=False),
+# never a quiet feed: STALE feeds keep being fetched.
 FEED_BACKOFF_AFTER_FAILURES: int = 3
+FEED_BACKOFF_MIN_SPAN_DAYS: float = 2.0
 FEED_BACKOFF_BASE_DAYS: int = 2
 FEED_BACKOFF_MAX_DAYS: int = 7
 FEED_HEALTH_STALE_AFTER_DAYS: int = 14
