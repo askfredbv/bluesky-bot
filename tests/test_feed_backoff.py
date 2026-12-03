@@ -1,0 +1,98 @@
+"""Feed backoff: a feed that keeps failing is left alone, then retried."""
+import asyncio
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from src import news
+from src.metrics import FeedFetchResult, feeds_in_backoff
+
+NOW = datetime(2026, 12, 3, 8, 0, tzinfo=timezone.utc)
+URL = "https://dead.example/feed"
+
+
+def _health(oks, days_ago):
+    """One feed whose attempts are `oks` (oldest first), last tried `days_ago`."""
+    last = (NOW - timedelta(days=days_ago)).isoformat()
+    return {"feeds": {URL: {
+        "last_fetch_at": last,
+        "recent_attempts": [{"at": last, "ok": ok} for ok in oks],
+    }}}
+
+
+def test_two_failures_are_still_fetched():
+    assert feeds_in_backoff(_health([True, False, False], 0.1), now=NOW) == {}
+
+
+def test_three_failures_skip_for_two_days_then_retry():
+    health = _health([False, False, False], 1.0)
+    assert feeds_in_backoff(health, now=NOW) == {URL: 3}
+    health = _health([False, False, False], 2.0)
+    assert feeds_in_backoff(health, now=NOW) == {}
+
+
+def test_wait_doubles_and_is_capped():
+    assert feeds_in_backoff(_health([False] * 4, 3.9), now=NOW) == {URL: 4}
+    assert feeds_in_backoff(_health([False] * 4, 4.0), now=NOW) == {}
+    assert feeds_in_backoff(_health([False] * 9, 6.9), now=NOW) == {URL: 9}
+    assert feeds_in_backoff(_health([False] * 9, 7.0), now=NOW) == {}
+
+
+def test_one_success_ends_the_streak():
+    assert feeds_in_backoff(_health([False] * 5 + [True], 0.1), now=NOW) == {}
+
+
+def test_a_quiet_feed_that_answers_is_never_skipped():
+    health = _health([True] * 5, 0.1)
+    health["feeds"][URL]["last_accepted_at"] = None
+    assert feeds_in_backoff(health, now=NOW) == {}
+
+
+@pytest.mark.parametrize("health", [
+    {}, {"feeds": None}, {"feeds": {URL: {}}},
+    {"feeds": {URL: {"recent_attempts": [{"ok": False}] * 5, "last_fetch_at": None}}},
+    {"feeds": {URL: {"recent_attempts": [{"ok": False}] * 5, "last_fetch_at": "garbage"}}},
+])
+def test_unreadable_history_never_skips(health):
+    assert feeds_in_backoff(health, now=NOW) == {}
+
+
+def _run_fetch_news(monkeypatch, health, feeds):
+    fetched = []
+
+    async def fake_single(client, url, timeout=None):
+        fetched.append(url)
+        return FeedFetchResult(url=url, ok=True, entries_total=0, entries_accepted=0)
+
+    monkeypatch.setattr(news, "RSS_FEEDS", feeds)
+    monkeypatch.setattr(news, "fetch_single_feed", fake_single)
+    monkeypatch.setattr(news, "load_feed_health", lambda: health)
+    monkeypatch.setattr(news, "load_feed_health_strict", lambda: ({"feeds": {}}, False))
+    monkeypatch.setattr(news, "save_feed_health", lambda data: None)
+    asyncio.run(news.fetch_news([], []))
+    return fetched
+
+
+def test_fetch_news_skips_only_the_backed_off_feed(monkeypatch):
+    health = _health([False] * 3, 0.1)
+    fetched = _run_fetch_news(monkeypatch, health, [URL, "https://ok.example/feed"])
+    assert fetched == ["https://ok.example/feed"]
+
+
+def test_fetch_news_fetches_everything_when_history_cannot_be_read(monkeypatch):
+    def boom():
+        raise RuntimeError("gist down")
+
+    fetched = []
+
+    async def fake_single(client, url, timeout=None):
+        fetched.append(url)
+        return FeedFetchResult(url=url, ok=True, entries_total=0, entries_accepted=0)
+
+    monkeypatch.setattr(news, "RSS_FEEDS", [URL])
+    monkeypatch.setattr(news, "fetch_single_feed", fake_single)
+    monkeypatch.setattr(news, "load_feed_health", boom)
+    monkeypatch.setattr(news, "load_feed_health_strict", lambda: ({"feeds": {}}, False))
+    monkeypatch.setattr(news, "save_feed_health", lambda data: None)
+    asyncio.run(news.fetch_news([], []))
+    assert fetched == [URL]

@@ -211,6 +211,15 @@ FEED_HEALTH_RECENT_ATTEMPTS_LIMIT: int = 28  # ~2 weeks at 2 runs/day
 # the "how many runs per day" question entirely. Feeds are fetched once daily (the
 # morning Curator run only), but these thresholds hold at any cadence.
 FEED_HEALTH_BROKEN_AFTER_DAYS: int = 3
+# Feed backoff (2026-12-03, from BluBot's feed_vanguard). A feed that has failed
+# FEED_BACKOFF_AFTER_FAILURES fetches in a row is left alone for
+# FEED_BACKOFF_BASE_DAYS * 2**(failures - AFTER) days (capped), counted from its
+# last real attempt, then tried once; one success resets it. The first threshold
+# matches BROKEN_AFTER_DAYS because feeds are fetched once a day. "Failure" is a
+# transport failure (ok=False), never a quiet feed: STALE feeds keep being fetched.
+FEED_BACKOFF_AFTER_FAILURES: int = 3
+FEED_BACKOFF_BASE_DAYS: int = 2
+FEED_BACKOFF_MAX_DAYS: int = 7
 FEED_HEALTH_STALE_AFTER_DAYS: int = 14
 # Feeds that skip the STALE signal. They still alert as BROKEN if they stop
 # answering. This is for a publisher that is quiet by nature and kept on purpose,
