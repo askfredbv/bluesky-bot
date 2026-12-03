@@ -828,8 +828,12 @@ PIONEER_FALLBACK_PROBABILITY: float = 0.5
 # words sitting in a run of PIONEER_COPY_MIN_WORDS or more words also found in the
 # entry, in any order, make up this share of the post. Calibrated 2026-11-27 on the
 # 40 Pioneer posts matched to their entries: copies sat at 61-95%, every post that
-# added something at 42% or less.
-PIONEER_COPY_POST_SHARE: float = 0.5
+# added something at 42% or less. 2026-12-03: 0.5 -> 0.43 after two lightly reworded
+# posts landed in the gap (zuse-z3 44%, rfc-2324-htcpcp 48%) and the retry passed
+# them. The line now sits between the highest post that added something (Yahoo,
+# 42%) and the lowest copy found (44%), a 2-point gap: re-check it on the next
+# Pioneer post that reads as a copy or gets wrongly rejected.
+PIONEER_COPY_POST_SHARE: float = 0.43
 PIONEER_COPY_MIN_WORDS: int = 4
 PIONEER_COOLDOWN_DAYS: int = 60             # now only for dated anniversaries (#320). 2026-06-04: 30 → 60. User noticed `computer-was-a-job` re-firing exactly 30 days after its previous use. Math: 37 undated entries × 0.35/day fire probability ≈ 21 firings per 60-day window — still leaves ~16 fresh entries available. The audience tolerates 30-day repeats fine; the user (who reads every post) does not.
 
