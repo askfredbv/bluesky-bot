@@ -56,6 +56,8 @@ from src.logger import SafeLogger
 from src.metrics import (
     FeedFetchResult,
     check_feed_health_alerts,
+    feeds_in_backoff,
+    load_feed_health,
     load_feed_health_strict,
     record_feed_attempt,
     save_feed_health,
@@ -653,6 +655,28 @@ async def fetch_news(seen_links: List[str], recent_topics: List[str], limit: int
     )
     semaphore = asyncio.Semaphore(FEED_FETCH_CONCURRENCY)
 
+    # Leave a feed that keeps failing alone for a while (feeds_in_backoff). Any
+    # trouble reading the history fetches everything: the cost of a skip we cannot
+    # justify is a silent coverage gap, the cost of one extra fetch is nothing.
+    try:
+        in_backoff = feeds_in_backoff(load_feed_health())
+    except Exception as e:
+        in_backoff = {}
+        SafeLogger.warn(
+            "feed_backoff_check_failed",
+            "Could not read feed history for backoff; fetching every feed",
+            error_type=type(e).__name__,
+            error_msg=str(e)[:200],
+        )
+    for url, failures in in_backoff.items():
+        SafeLogger.info(
+            "feed_backoff_skipped",
+            "Skipping a feed that keeps failing; it will be retried",
+            feed=url,
+            consecutive_failures=failures,
+        )
+    feeds_to_fetch = [url for url in RSS_FEEDS if url not in in_backoff]
+
     async def _fetch_with_semaphore(url: str):
         async with semaphore:
             return await fetch_single_feed(client, url, timeout=timeout)
@@ -662,7 +686,7 @@ async def fetch_news(seen_links: List[str], recent_topics: List[str], limit: int
         timeout=timeout,
         limits=limits
     ) as client:
-        tasks = [_fetch_with_semaphore(url) for url in RSS_FEEDS]
+        tasks = [_fetch_with_semaphore(url) for url in feeds_to_fetch]
         results = await asyncio.gather(*tasks)
 
     # Record per-feed outcomes for the weekly health view.

@@ -38,6 +38,11 @@ gets finished before new threads are opened.
 
 ## SHOULD — worth doing on our own terms
 
+**Status 2026-12-03:** S1 was built as #198 (hardened in #200, #201, #280), and the
+fail-closed state loading his repo also has was built in the same run of PRs. S2 is built
+in the feed-backoff PR (`feeds_in_backoff`, `src/metrics.py`). Both text blocks below
+stay as the 2026-10-19 reading.
+
 ### S1. Two-phase pre-broadcast reservation (correctness)
 
 He reserves the story in remote state *before* broadcasting and aborts publication if

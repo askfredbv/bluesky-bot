@@ -15,6 +15,10 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Collection, Dict, List, Optional, Tuple
 
 from src.config import (
+    FEED_BACKOFF_AFTER_FAILURES,
+    FEED_BACKOFF_BASE_DAYS,
+    FEED_BACKOFF_MAX_DAYS,
+    FEED_BACKOFF_MIN_SPAN_DAYS,
     FEED_HEALTH_BROKEN_AFTER_DAYS,
     FEED_HEALTH_STALE_AFTER_DAYS,
     FEED_HEALTH_STALE_EXEMPT,
@@ -246,6 +250,52 @@ def _iso_age_days(stamp: Optional[str], now: datetime) -> Optional[float]:
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
     return (now - parsed).total_seconds() / 86400.0
+
+
+def feeds_in_backoff(
+    feed_health: Dict[str, Any],
+    *,
+    now: Optional[datetime] = None,
+) -> Dict[str, int]:
+    """Feeds to skip this run: url -> consecutive failures.
+
+    Derived from `recent_attempts` and `last_fetch_at`, so there is no extra state
+    to keep in step. Skipped feeds are not recorded, which leaves `last_fetch_at`
+    at the last real attempt; once the wait is over the feed is fetched again, and
+    a success ends the streak because the newest attempt is then ok.
+
+    Pure. Unknown or unreadable history means no backoff, never a skip.
+    """
+    now = now or datetime.now(timezone.utc)
+    skipped: Dict[str, int] = {}
+    for url, entry in (feed_health.get("feeds") or {}).items():
+        if not isinstance(entry, dict):
+            continue
+        failures = 0
+        streak_start: Optional[str] = None
+        for attempt in reversed(entry.get("recent_attempts") or []):
+            if not isinstance(attempt, dict):
+                continue
+            if attempt.get("ok", True):
+                break
+            failures += 1
+            streak_start = attempt.get("at")
+        if failures < FEED_BACKOFF_AFTER_FAILURES:
+            continue
+        # Failures must span real time, not just pile up: see config.
+        streak_age = _iso_age_days(streak_start, now)
+        last_age = _iso_age_days(entry.get("last_fetch_at"), now)
+        if streak_age is None or last_age is None:
+            continue
+        if streak_age - last_age < FEED_BACKOFF_MIN_SPAN_DAYS:
+            continue
+        wait = min(
+            FEED_BACKOFF_BASE_DAYS * 2 ** (failures - FEED_BACKOFF_AFTER_FAILURES),
+            FEED_BACKOFF_MAX_DAYS,
+        )
+        if last_age < wait:
+            skipped[url] = failures
+    return skipped
 
 
 def feed_health_alerts(
