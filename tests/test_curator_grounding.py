@@ -303,6 +303,14 @@ _REWORDED_COPIES = [
         "The 1955 proposal that coined 'artificial intelligence' asked for a 2-month, 10-man study at Dartmouth. McCarthy, Minsky, Shannon and Rochester expected to make a serious dent in machine intelligence over the summer of 1956.",
         "The 1955 Dartmouth proposal that coined 'artificial intelligence' asked for a two-month, ten-man study. McCarthy, Minsky, Shannon, and Rochester genuinely expected to make a significant dent in the problem over the summer of 1956.",
     ),
+    (  # 2026-11-29, 44%: the entry's facts, two sentences folded into one and the order swapped
+        "Konrad Zuse completed the Z3 in Berlin in 1941. It is described as the world's first working programmable, fully automatic digital computer. It ran at a clock frequency of about 5 to 10 Hz and was never put into everyday operation.",
+        "Konrad Zuse's Z3 ticked along at roughly 5 to 10 Hz and never entered everyday use. Yet when he finished it in Berlin in 1941, it was a working, programmable, fully automatic digital computer, which is why it gets called the world's first.",
+    ),
+    (  # 2026-12-02, 48%: the entry's sentences in the order of its own facts
+        "April 1998. Hyper Text Coffee Pot Control Protocol. Defines a BREW method and status code 418 'I'm a teapot'. Google uses it as an Easter egg.",
+        "RFC 2324 defined a BREW method and status code 418, 'I'm a teapot', in April 1998. The protocol was for controlling a coffee pot. Google has used it as an Easter egg.",
+    ),
 ]
 _OWN_WORDS = [
     (  # 2026-11-18, 46%: adds the 1989 date and a co-inventor
@@ -340,7 +348,7 @@ def test_copies_pioneer_note_catches_the_sentences_in_another_order():
 
 @pytest.mark.asyncio
 async def test_a_copy_cannot_hide_behind_text_the_voice_trim_removes(monkeypatch):
-    detail, copy = _REWORDED_COPIES[2]
+    detail, copy = _REWORDED_COPIES[4]
     bait = copy + " What do you think about how they approached this?"
     assert agents._copies_pioneer_note([bait], {"detail": detail}) is False  # diluted to under the share
     checked = []
@@ -351,7 +359,7 @@ async def test_a_copy_cannot_hide_behind_text_the_voice_trim_removes(monkeypatch
 
     monkeypatch.setattr(agents, "_sync_generate", lambda *_a, **_k: json.dumps([bait]))
     monkeypatch.setattr(agents, "check_pioneer_grounding", _check)
-    pioneer = {"pool": "undated", "entry": {"id": "dartmouth-1956", "category": "project", "title": "Dartmouth", "detail": detail}}
+    pioneer = {"pool": "undated", "entry": {"id": "rfc-2324-htcpcp", "category": "lore", "title": "RFC 2324", "detail": detail}}
     content, _, _ = await agents.generate_content(
         "k", [], mode="strategist", pioneer_entry=pioneer, model_priority=["gemini-3.7-flash"])
     assert content == [] and checked == []  # trimmed first, then seen as a copy, never shipped
