@@ -77,6 +77,9 @@ def _run_fetch_news(monkeypatch, health, feeds):
     monkeypatch.setattr(news, "RSS_FEEDS", feeds)
     monkeypatch.setattr(news, "fetch_single_feed", fake_single)
     monkeypatch.setattr(news, "load_feed_health", lambda: health)
+    # The history is dated around NOW; without this the real clock decides, and the
+    # dead feed's wait runs out 2 days after its last fetch (it did, on 2026-12-05).
+    monkeypatch.setattr(news, "feeds_in_backoff", lambda h: feeds_in_backoff(h, now=NOW))
     monkeypatch.setattr(news, "load_feed_health_strict", lambda: ({"feeds": {}}, False))
     monkeypatch.setattr(news, "save_feed_health", lambda data: None)
     asyncio.run(news.fetch_news([], []))
