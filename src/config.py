@@ -224,6 +224,10 @@ FEED_BACKOFF_AFTER_FAILURES: int = 3
 FEED_BACKOFF_MIN_SPAN_DAYS: float = 2.0
 FEED_BACKOFF_BASE_DAYS: int = 2
 FEED_BACKOFF_MAX_DAYS: int = 7
+# Runs start at the same clock time each day, a few seconds apart, so a wait or
+# span of whole days lands on a run by seconds either way: on 2026-12-07 a 2-day
+# wait skipped the third morning by 22 seconds. Both checks give this much room.
+FEED_BACKOFF_SLACK_HOURS: float = 1.0
 FEED_HEALTH_STALE_AFTER_DAYS: int = 14
 # Feeds that skip the STALE signal. They still alert as BROKEN if they stop
 # answering. This is for a publisher that is quiet by nature and kept on purpose,

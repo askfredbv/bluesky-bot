@@ -35,6 +35,16 @@ def test_three_failures_skip_for_two_days_then_retry():
     assert feeds_in_backoff(health, now=NOW) == {}
 
 
+def test_same_slot_runs_land_on_whole_days_despite_seconds():
+    # 2026-12-07: last fetch 08:00:46, next run checked at 08:00:24 two days on.
+    seconds = timedelta(seconds=22) / timedelta(days=1)
+    health = _health([False, False, False], 2.0 - seconds)
+    assert feeds_in_backoff(health, now=NOW) == {}
+    # Three mornings whose span falls short of 2 days by seconds still count.
+    health = _health([False, False, False], 0.5, step=1.0 - seconds)
+    assert feeds_in_backoff(health, now=NOW) == {URL: 3}
+
+
 def test_three_failures_inside_a_day_are_not_enough():
     # Morning, afternoon and next morning: three fetches, one bad day.
     health = _health([False] * 3, 0.1, step=0.4)
