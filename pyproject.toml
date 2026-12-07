@@ -28,7 +28,7 @@ dependencies = [
     # unless every Gemini model in the chain has already failed.
     "anthropic>=1.13.0,<2",
     "Mastodon.py>=2.2,<3",
-    "httpx>=0.28,<0.29",
+    "httpx>=0.28,<0.30",
     # Used directly by the SSRF guard to mirror httpx hostname normalization.
     "idna>=3.20,<4",
     "feedparser>=6.0.11,<7",
