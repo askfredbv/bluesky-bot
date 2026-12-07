@@ -475,6 +475,13 @@ _BLOCK_TAG_RE = re.compile(
 )
 
 
+def _is_sponsored(link: str) -> bool:
+    """A paid placement, by its URL: The Register files them under a `sponsored-`
+    slug. A vendor's pitch is not news to pass on (2026-12-07, Fsas on inference)."""
+    segments = urlparse(link).path.lower().split("/")
+    return any(s == "sponsored" or s.startswith("sponsored-") for s in segments)
+
+
 def _strip_tags(markup: Optional[str]) -> str:
     """Feed HTML to plain text. A block or break tag becomes a space so <p>a</p><p>b</p>
     is not "ab"; an inline tag is deleted so Open<em>AI</em> stays OpenAI."""
@@ -565,6 +572,9 @@ async def fetch_single_feed(
             normalised_link = normalise_url(raw_link, base_url=url)
             if not normalised_link:
                 SafeLogger.warn("feed_entry_skipped_bad_link", "Skipping feed entry with unusable link", raw_link=raw_link)
+                continue
+            if _is_sponsored(normalised_link):
+                SafeLogger.info("feed_entry_skipped_sponsored", "Skipping a sponsored feed entry", link=normalised_link)
                 continue
 
             summary = entry.get('summary', entry.get('description', ""))
