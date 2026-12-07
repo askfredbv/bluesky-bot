@@ -19,6 +19,7 @@ from src.config import (
     FEED_BACKOFF_BASE_DAYS,
     FEED_BACKOFF_MAX_DAYS,
     FEED_BACKOFF_MIN_SPAN_DAYS,
+    FEED_BACKOFF_SLACK_HOURS,
     FEED_HEALTH_BROKEN_AFTER_DAYS,
     FEED_HEALTH_STALE_AFTER_DAYS,
     FEED_HEALTH_STALE_EXEMPT,
@@ -287,13 +288,14 @@ def feeds_in_backoff(
         last_age = _iso_age_days(entry.get("last_fetch_at"), now)
         if streak_age is None or last_age is None:
             continue
-        if streak_age - last_age < FEED_BACKOFF_MIN_SPAN_DAYS:
+        slack = FEED_BACKOFF_SLACK_HOURS / 24
+        if streak_age - last_age < FEED_BACKOFF_MIN_SPAN_DAYS - slack:
             continue
         wait = min(
             FEED_BACKOFF_BASE_DAYS * 2 ** (failures - FEED_BACKOFF_AFTER_FAILURES),
             FEED_BACKOFF_MAX_DAYS,
         )
-        if last_age < wait:
+        if last_age < wait - slack:
             skipped[url] = failures
     return skipped
 
