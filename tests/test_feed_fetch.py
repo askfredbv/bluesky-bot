@@ -451,3 +451,25 @@ def test_summary_repeated_only_past_the_cap_is_still_prefixed(monkeypatch):
     body = "Filler sentence. " * 200 + summary  # the repeat sits beyond the 2000-char cap
     entry = _fetch_one(monkeypatch, {"summary": summary, "content": [{"value": "<p>" + body + "</p>"}]})
     assert entry["content"].startswith(summary)
+
+
+def test_sponsored_entries_are_skipped(monkeypatch):
+    links = [
+        "https://www.theregister.com/on-prem/2026/12/07/sponsored-power-isnt-enough/5314579",
+        "https://example.com/sponsored/vendor-pitch",
+        "https://example.com/news/state-sponsored-hackers-strike",
+        "https://example.com/news/unsponsored-take",
+    ]
+    feed = feedparser.FeedParserDict({"bozo": 0, "entries": [
+        feedparser.FeedParserDict({"title": link, "link": link, "published_parsed": time.gmtime()})
+        for link in links
+    ]})
+
+    async def _fake_safe_get(client, url, **kwargs):
+        return _safe_response()
+
+    monkeypatch.setattr(news, "get_with_safe_redirects", _fake_safe_get)
+    monkeypatch.setattr(news.feedparser, "parse", lambda _: feed)
+    result = asyncio.run(news.fetch_single_feed(object(), "https://example.com/rss"))
+
+    assert [e["link"] for e in result.entries] == links[2:]
