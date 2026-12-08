@@ -601,9 +601,12 @@ Written by an LLM, edited by house rules: no hype, no reader-bait, statements on
 
 # RSS Feeds (v4.1 Scholar Priority)
 RSS_FEEDS = [
-    "https://export.arxiv.org/rss/cs.AI",
-    "https://export.arxiv.org/rss/cs.LG",
-    "https://export.arxiv.org/rss/cs.RO",
+    # arXiv on rss.arxiv.org, the host its own feeds name as canonical. In early
+    # December export.arxiv.org gave cs.RO HTTP 403 every run, cs.LG 403 or an empty
+    # copy, cs.AI errors or an empty copy; rss.arxiv.org had the full feeds (#346).
+    "https://rss.arxiv.org/rss/cs.AI",
+    "https://rss.arxiv.org/rss/cs.LG",
+    "https://rss.arxiv.org/rss/cs.RO",
     "https://openai.com/news/rss.xml",
     "https://huggingface.co/blog/feed.xml",
     "https://techcrunch.com/category/artificial-intelligence/feed/",
