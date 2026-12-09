@@ -24,6 +24,13 @@ def _health(oks, days_ago, step=1.0):
     }}}
 
 
+def test_a_removed_feed_is_not_reported_as_skipped():
+    # feed_health.json keeps rows for feeds taken out of RSS_FEEDS.
+    health = _health([False, False, False], 1.0)
+    assert feeds_in_backoff(health, [URL], now=NOW) == {URL: 3}
+    assert feeds_in_backoff(health, ["https://other.example/feed"], now=NOW) == {}
+
+
 def test_two_failures_are_still_fetched():
     assert feeds_in_backoff(_health([True, False, False], 0.1), now=NOW) == {}
 
@@ -89,7 +96,7 @@ def _run_fetch_news(monkeypatch, health, feeds):
     monkeypatch.setattr(news, "load_feed_health", lambda: health)
     # The history is dated around NOW; without this the real clock decides, and the
     # dead feed's wait runs out 2 days after its last fetch (it did, on 2026-12-05).
-    monkeypatch.setattr(news, "feeds_in_backoff", lambda h: feeds_in_backoff(h, now=NOW))
+    monkeypatch.setattr(news, "feeds_in_backoff", lambda h, feeds=None: feeds_in_backoff(h, feeds, now=NOW))
     monkeypatch.setattr(news, "load_feed_health_strict", lambda: ({"feeds": {}}, False))
     monkeypatch.setattr(news, "save_feed_health", lambda data: None)
     asyncio.run(news.fetch_news([], []))
@@ -100,6 +107,14 @@ def test_fetch_news_skips_only_the_backed_off_feed(monkeypatch):
     health = _health([False] * 3, 0.1)
     fetched = _run_fetch_news(monkeypatch, health, [URL, "https://ok.example/feed"])
     assert fetched == ["https://ok.example/feed"]
+
+
+def test_fetch_news_does_not_log_a_skip_for_a_removed_feed(monkeypatch):
+    events = []
+    monkeypatch.setattr(news.SafeLogger, "info", lambda event, *a, **k: events.append(event))
+    fetched = _run_fetch_news(monkeypatch, _health([False] * 3, 0.1), ["https://ok.example/feed"])
+    assert fetched == ["https://ok.example/feed"]
+    assert "feed_backoff_skipped" not in events
 
 
 def test_fetch_news_fetches_everything_when_history_cannot_be_read(monkeypatch):

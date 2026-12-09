@@ -669,7 +669,7 @@ async def fetch_news(seen_links: List[str], recent_topics: List[str], limit: int
     # trouble reading the history fetches everything: the cost of a skip we cannot
     # justify is a silent coverage gap, the cost of one extra fetch is nothing.
     try:
-        in_backoff = feeds_in_backoff(load_feed_health())
+        in_backoff = feeds_in_backoff(load_feed_health(), RSS_FEEDS)
     except Exception as e:
         in_backoff = {}
         SafeLogger.warn(
