@@ -57,6 +57,13 @@ async def test_the_reviewer_sees_the_source_the_writer_saw(monkeypatch):
     assert "Published by: krebsonsecurity.com" in task  # naming the publisher is not an invented name
 
 
+def test_the_reviewer_is_told_a_named_persons_claim_is_an_attribution():
+    # 2026-12-09: "Goettl said Microsoft has re-enabled..." went out as "Microsoft re-enabled..."
+    # and passed, because the rule listed hedge words only (#356).
+    assert "named person" in agents._CURATOR_GROUNDING_SYSTEM
+    assert "say who is saying it" in agents._CURATOR_GROUNDING_SYSTEM
+
+
 @pytest.mark.asyncio
 async def test_the_reviewer_sees_feed_content_when_the_summary_is_a_teaser(monkeypatch):
     seen = []
