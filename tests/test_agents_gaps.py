@@ -450,6 +450,20 @@ def test_the_thinking_budget_is_sent_only_where_it_applies(model, budget):
         assert config["thinking_config"] == {"thinking_budget": budget}
 
 
+@pytest.mark.parametrize("model, headroom", [
+    ("gemini-3.7-flash", True),
+    ("gemini-3.5-flash", True),
+    ("gemini-1.5-flash", False),   # no thinking mode
+    ("gemma-3-27b-it", False),
+])
+def test_the_output_cap_leaves_room_for_thinking_on_the_3x_flash_line(model, headroom):
+    # 2026-12-09: gemini-3.7-flash ignores thinking_budget=0 and its thinking ate the 1500-token
+    # cap, so answers came back cut off or empty (#358).
+    cap = agents._build_generate_kwargs(model, "system", "task")["config"]["max_output_tokens"]
+    expected = agents.MAX_OUTPUT_TOKENS + (agents.GEMINI_THINKING_HEADROOM_TOKENS if headroom else 0)
+    assert cap == expected
+
+
 # ---------------------------------------------------------------------------
 # Pioneer (L482, L526)
 # ---------------------------------------------------------------------------

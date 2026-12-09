@@ -18,6 +18,7 @@ from src.config import (
     MENTION_REPLY_MIN_DELAY_SECONDS, MENTION_REPLY_MAX_DELAY_SECONDS,
     MIN_THREAD_POSTS, MAX_THREAD_POSTS,
     MENTION_SANITIZE_MAX_CHARS, GEMINI_MODEL_PRIORITY, Mode,
+    GEMINI_THINKING_HEADROOM_TOKENS,
     LANGUAGE_OPTIONS, IMAGE_MODEL, MAX_OUTPUT_TOKENS, IMAGE_GENERATION_TIMEOUT_SECONDS,
     FALLBACK_VISUAL_PROMPT, VISUAL_PROMPT_CONSTRAINTS,
     BANNED_QUESTION_PATTERNS, BANNED_HYPE_WORDS, BANNED_TEASER_PATTERNS,
@@ -863,6 +864,11 @@ def _is_gemma(model_name: str) -> bool:
     return "gemma" in model_name.lower()
 
 
+# The 3.x Flash line. Matching by regex means a new 3.x-flash primary needs no code change.
+# 1.5-flash has no thinking mode (sending thinking_config errors) and the regex requires the "3." prefix.
+_GEMINI_3_FLASH = re.compile(r"gemini-3(\.\d+)?-flash")
+
+
 def _thinking_budget_for(model_name: str) -> Optional[int]:
     """Return the explicit thinking_budget to use for a Gemini 3.x Flash model.
 
@@ -888,7 +894,7 @@ def _thinking_budget_for(model_name: str) -> Optional[int]:
     # thinking_budget=0 with 400 INVALID_ARGUMENT on 2026-11-25 (Fallback Probe
     # run 45696676512; the same call without thinking_config succeeded). Nothing
     # in the chain uses it. Exclude "flash-lite" here before adding it.
-    if re.search(r"gemini-3(\.\d+)?-flash", lower):
+    if _GEMINI_3_FLASH.search(lower):
         return 0
     return None
 
@@ -923,6 +929,12 @@ def _build_generate_kwargs(model_name: str, system_instr: str, task: str) -> dic
     thinking_budget = _thinking_budget_for(model_name)
     if thinking_budget is not None:
         config["thinking_config"] = {"thinking_budget": thinking_budget}
+    if _GEMINI_3_FLASH.search(model_name.lower()):
+        # gemini-3.7-flash accepts thinking_budget=0 and thinks anyway (median ~500 tokens, up to
+        # ~1,900), and thinking counts against max_output_tokens: a long think leaves a few tokens
+        # of answer, cut mid-sentence or empty (2026-12-09, Fallback Probe; #358). The cap has to
+        # leave room for it. Post length is enforced by the validators, not by this cap.
+        config["max_output_tokens"] = MAX_OUTPUT_TOKENS + GEMINI_THINKING_HEADROOM_TOKENS
     return {
         "contents": task,
         "config": config,
