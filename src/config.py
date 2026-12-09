@@ -32,9 +32,14 @@ MAX_POST_LENGTH_MASTODON: int = 500
 # check, so the bump doesn't loosen the user-visible length contract.
 #
 # The thinking budget is configured separately in _build_generate_kwargs
-# (pinned to 0 for the 3.x flash line, see _thinking_budget_for) and would
-# count against this cap if it were not zero.
+# (pinned to 0 for the 3.x flash line, see _thinking_budget_for). Thinking counts
+# against this cap, and gemini-3.7-flash ignores a budget of 0, so the Gemini 3.x
+# Flash requests add GEMINI_THINKING_HEADROOM_TOKENS on top.
 MAX_OUTPUT_TOKENS: int = 1500
+# Measured 2026-12-09 on gemini-3.7-flash, 76 calls with the production setting: thinking in
+# two of three calls, median ~500 tokens, up to ~1,250; with no thinking_config up to 1,912.
+# 4000 clears all of it. The model is billed for thinking either way; this only stops a cut-off.
+GEMINI_THINKING_HEADROOM_TOKENS: int = 4000
 STYLE_MEMORY_POST_WINDOW: int = 10
 STYLE_MEMORY_MAX_OPENERS: int = 5
 STYLE_MEMORY_MAX_HASHTAGS: int = 8
