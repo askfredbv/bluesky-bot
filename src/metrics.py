@@ -255,6 +255,7 @@ def _iso_age_days(stamp: Optional[str], now: datetime) -> Optional[float]:
 
 def feeds_in_backoff(
     feed_health: Dict[str, Any],
+    configured_feeds: Optional[Collection[str]] = None,
     *,
     now: Optional[datetime] = None,
 ) -> Dict[str, int]:
@@ -265,12 +266,18 @@ def feeds_in_backoff(
     at the last real attempt; once the wait is over the feed is fetched again, and
     a success ends the streak because the newest attempt is then ok.
 
+    `configured_feeds`, when given, limits this to feeds still in RSS_FEEDS:
+    feed_health.json keeps rows for removed feeds, which would otherwise log a
+    skip for a URL nobody fetches (export.arxiv.org/rss/cs.RO, 2026-12-09).
+
     Pure. Unknown or unreadable history means no backoff, never a skip.
     """
     now = now or datetime.now(timezone.utc)
     skipped: Dict[str, int] = {}
     for url, entry in (feed_health.get("feeds") or {}).items():
         if not isinstance(entry, dict):
+            continue
+        if configured_feeds is not None and url not in configured_feeds:
             continue
         failures = 0
         streak_start: Optional[str] = None
