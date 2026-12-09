@@ -146,7 +146,7 @@ Override without touching code via env vars: `POST_JITTER_MIN_SECONDS` / `POST_J
 ├── tests/                  # pytest suite
 ├── docs/                   # PLAN_2027, BACKLOG, RELEASING (release checklist), retros, VOICE_AUDIT
 ├── .github/workflows/      # daily_post, schedule-health, tests, lockfile-check, dependabot-lockfile,
-│                           #   codeql, dependency-audit, workflow-lint, image-audit, refresh_momentum,
+│                           #   dependency-audit, workflow-lint, image-audit, refresh_momentum,
 │                           #   voice-audit, the manual probes (model-discovery, image-probe,
 │                           #   mastodon-tag-probe, fallback-probe), and proactive_scan +
 │                           #   approve_pending_reply (dormant)
