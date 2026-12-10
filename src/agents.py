@@ -388,6 +388,39 @@ def _strip_trailing_teaser(text: str) -> str:
     return text  # could not trim safely; ship as-is and let the warning surface it
 
 
+# Register A, the Curator's news take, has no contractions (src/config.py, the tone-of-voice
+# canon). The rule lived in the prompt only: 8 of the 20 mornings after the 2026-11-20 voice audit
+# published one, and a replay of the writer gave one in 1 first draft of 4 (#332). A quoted source
+# line is exempt: rewriting a quote to avoid an apostrophe would invent one (guardrail 1).
+_CONTRACTION_RE = re.compile(
+    r"\b\w+n['\u2019]t\b"
+    r"|\b(?:it|that|there|here|what|who|let|he|she|how|why|where|when)['\u2019]s\b"
+    r"|\b(?:i|you|we|they|he|she|it|that|who|there|how|why|where|when)['\u2019](?:ll|re|ve|d|m)\b"
+    r"|\b(?:would|could|should|might|must)['\u2019]ve\b",
+    re.IGNORECASE,
+)
+_DOUBLE_QUOTED_RE = re.compile(r'"[^"]*"|\u201c[^\u201d]*\u201d')
+
+
+def _reject_contractions(posts: List[str]) -> None:
+    """Raise ValueError when a post uses a contraction outside a quotation.
+
+    The message is what the next draft is told, so it names every contraction in
+    the thread: two attempts per model are too few to find them one at a time.
+    """
+    found: List[str] = []
+    for post in posts:
+        for match in _CONTRACTION_RE.finditer(_DOUBLE_QUOTED_RE.sub(" ", post)):
+            if match.group(0).lower() not in (w.lower() for w in found):
+                found.append(match.group(0))
+    if found:
+        words = ", ".join(f'"{w}"' for w in found)
+        raise ValueError(
+            f"no contractions in this register: write {words} out in full "
+            "(a line quoted from the source may keep its own words)"
+        )
+
+
 def _apply_voice_trim(content_list: List[str]) -> List[str]:
     """Apply defensive voice trims to the model's output.
 
@@ -2129,6 +2162,8 @@ async def generate_content(
                     # It runs before the copy guard: text the trim removes would
                     # dilute the share and let a copy through.
                     content_list = _apply_voice_trim(content_list)
+                    if mode == Mode.CURATOR:
+                        _reject_contractions(content_list)
                     # A post that is the entry's own text is a database row, not a
                     # post. The truth rule pushed the writer to copy it (2026-11-23).
                     if pioneer_entry and _copies_pioneer_note(

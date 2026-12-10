@@ -53,8 +53,8 @@ THE VOICE (two registers):
   understatement, concrete brands/prices/numbers. E.g. "In short: that does
   not fly."
 
-FINGERPRINT (both): dry understatement, em-dashes for clarification, first-
-person presence, concrete specifics (numbers, names, mechanisms), NO hype, NO
+FINGERPRINT (both): dry understatement, colons for clarification (NO em-dashes:
+an AI tell Frederik avoids), first-person presence, concrete specifics (numbers, names, mechanisms), NO hype, NO
 motivational-poster, leads with the finding.
 
 WHAT DRIFT LOOKS LIKE (flag it):
