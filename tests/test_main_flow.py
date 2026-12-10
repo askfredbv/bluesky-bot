@@ -221,11 +221,11 @@ async def test_partial_broadcast_failure_keeps_successful_bluesky_client(monkeyp
 
 
 
-def _payload(content, bsky, masto):
+def _payload(content, bsky, masto, skipped_reason=""):
     return main.BroadcastPayload(
         mode="curator", seen_data={}, news_items=[], content_list=content,
         chosen_topic="t", thread_pause_profile="default", bsky_broadcast_client=None,
-        bsky_sent_uris=bsky, mastodon_sent_ids=masto,
+        bsky_sent_uris=bsky, mastodon_sent_ids=masto, skipped_reason=skipped_reason,
     )
 
 
@@ -284,3 +284,61 @@ async def test_main_exits_red_after_persisting_when_a_platform_misses(monkeypatc
 
     assert exc.value.code == 1
     assert order == ["persisted", "run_delivery_incomplete"]
+
+
+def test_a_skipped_run_gets_an_annotation_with_its_reason():
+    skipped = _payload([], [], [], "the story could not be reserved")
+    assert main.no_post_annotation(skipped) == (
+        "::warning title=No post this run::curator: the story could not be reserved"
+    )
+    # No reason recorded still says so, rather than printing a blank.
+    assert "nothing was posted" in main.no_post_annotation(_payload([], [], []))
+
+
+def test_a_run_that_posted_gets_no_annotation():
+    assert main.no_post_annotation(_payload(["a"], ["at://1"], ["1"])) is None
+
+
+def _patch_main_stages(monkeypatch, payload):
+    creds = SimpleNamespace(mastodon_access_token="tok", gemini_api_key="k", anthropic_api_key=None)
+    monkeypatch.setattr(main, "load_settings_or_exit", lambda: SimpleNamespace(credentials=creds))
+
+    async def fake_filter(*a, **k):
+        return ["m"]
+
+    async def fake_mode():
+        return SimpleNamespace(mode="curator")
+
+    async def none(*a, **k):
+        return None
+
+    async def fake_broadcast(*a, **k):
+        return payload
+
+    monkeypatch.setattr(main, "filter_available_models", fake_filter)
+    monkeypatch.setattr(main, "mode_selection_stage", fake_mode)
+    monkeypatch.setattr(main, "content_prep_stage", none)
+    monkeypatch.setattr(main, "broadcasting_stage", fake_broadcast)
+    monkeypatch.setattr(main, "build_automation_payload", lambda b: b)
+    monkeypatch.setattr(main, "persistence_stage", none)
+    monkeypatch.setattr(main, "capture_post_metrics_stage", none)
+    monkeypatch.setattr(main, "capture_follower_snapshot_stage", none)
+
+
+@pytest.mark.asyncio
+async def test_main_prints_the_annotation_for_a_skip_and_stays_green(monkeypatch, capsys):
+    skipped = _payload([], [], [], "no draft passed the checks, or no model answered")
+    _patch_main_stages(monkeypatch, skipped)
+
+    await main.main()  # no SystemExit: a deliberate skip is not a failure
+
+    assert "::warning title=No post this run::" in capsys.readouterr().out
+
+
+@pytest.mark.asyncio
+async def test_main_prints_no_annotation_for_a_post(monkeypatch, capsys):
+    _patch_main_stages(monkeypatch, _payload(["a"], ["at://1"], ["1"]))
+
+    await main.main()
+
+    assert "::warning" not in capsys.readouterr().out

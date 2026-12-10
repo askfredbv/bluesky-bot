@@ -29,7 +29,7 @@ cron-job.org → GitHub Actions (workflow_dispatch)
   → post to Bluesky + Mastodon  (src/broadcasters.py)
 ```
 
-Two runs a day, 09:00 and 19:00 Belgian local time (UTC shifts with DST: winter 08:00/18:00, summer 07:00/17:00). A read-only `schedule-health.yml` monitor flags any 24h window that received fewer than the expected 2 external dispatches.
+Two runs a day, 09:00 and 19:00 Belgian local time (UTC shifts with DST: winter 08:00/18:00, summer 07:00/17:00). A read-only `schedule-health.yml` monitor flags any 24h window that received fewer than the expected 2 external dispatches, warns on every run that skipped on purpose (the run stays green; its job carries a "No post this run" annotation with the reason), and fails when no run posted at all.
 
 **Under the hood:**
 
