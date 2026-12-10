@@ -394,8 +394,9 @@ def _strip_trailing_teaser(text: str) -> str:
 # line is exempt: rewriting a quote to avoid an apostrophe would invent one (guardrail 1).
 _CONTRACTION_RE = re.compile(
     r"\b\w+n['\u2019]t\b"
-    r"|\b(?:it|that|there|here|what|who|let|he|she)['\u2019]s\b"
-    r"|\b(?:i|you|we|they|he|she|it|that|who|there)['\u2019](?:ll|re|ve|d|m)\b",
+    r"|\b(?:it|that|there|here|what|who|let|he|she|how|why|where|when)['\u2019]s\b"
+    r"|\b(?:i|you|we|they|he|she|it|that|who|there|how|why|where|when)['\u2019](?:ll|re|ve|d|m)\b"
+    r"|\b(?:would|could|should|might|must)['\u2019]ve\b",
     re.IGNORECASE,
 )
 _DOUBLE_QUOTED_RE = re.compile(r'"[^"]*"|\u201c[^\u201d]*\u201d')
@@ -404,15 +405,20 @@ _DOUBLE_QUOTED_RE = re.compile(r'"[^"]*"|\u201c[^\u201d]*\u201d')
 def _reject_contractions(posts: List[str]) -> None:
     """Raise ValueError when a post uses a contraction outside a quotation.
 
-    The message is what the next draft is told, so it names the word.
+    The message is what the next draft is told, so it names every contraction in
+    the thread: two attempts per model are too few to find them one at a time.
     """
+    found: List[str] = []
     for post in posts:
-        match = _CONTRACTION_RE.search(_DOUBLE_QUOTED_RE.sub(" ", post))
-        if match:
-            raise ValueError(
-                f'no contractions in this register: write "{match.group(0)}" out in full '
-                "(a line quoted from the source may keep its own words)"
-            )
+        for match in _CONTRACTION_RE.finditer(_DOUBLE_QUOTED_RE.sub(" ", post)):
+            if match.group(0).lower() not in (w.lower() for w in found):
+                found.append(match.group(0))
+    if found:
+        words = ", ".join(f'"{w}"' for w in found)
+        raise ValueError(
+            f"no contractions in this register: write {words} out in full "
+            "(a line quoted from the source may keep its own words)"
+        )
 
 
 def _apply_voice_trim(content_list: List[str]) -> List[str]:

@@ -20,6 +20,10 @@ _SLIP = "The number is 1,326 fixes, but the Exchange detail matters more. A bloc
     "I'd read this first.",
     "Let's wait for the details.",
     "They've shipped it twice.",
+    "It would've been faster.",
+    "How's that a fix?",
+    "Where's the benchmark?",
+    "Nobody could've known.",
 ])
 def test_a_contraction_in_the_posts_own_voice_is_rejected(post):
     with pytest.raises(ValueError, match="no contractions"):
@@ -39,6 +43,15 @@ def test_possessives_and_quoted_source_lines_pass(post):
 def test_the_message_names_the_word_the_next_draft_must_change():
     with pytest.raises(ValueError, match='"won\'t"'):
         agents._reject_contractions([_SLIP])
+
+
+def test_every_contraction_in_the_thread_is_named_in_one_message():
+    with pytest.raises(ValueError) as exc:
+        agents._reject_contractions(["It doesn't say.", "Nobody's sure, and it won't change."])
+    message = str(exc.value)
+    assert '"doesn\'t", "won\'t"' in message
+    # "Nobody's" can be a possessive or "nobody is": not told apart without parsing, so not matched
+    assert "Nobody" not in message
 
 
 def _script(monkeypatch, *answers):
