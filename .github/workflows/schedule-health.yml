@@ -16,6 +16,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       actions: read
+      checks: read
       contents: read
     env:
       EXPECTED_RUNS: '2'
@@ -51,6 +52,31 @@ jobs:
             core.info(`Window start (UTC): ${windowStart.toISOString()}`);
             core.info(`Recent workflow_dispatch runs: ${runCount}`);
 
+            // A dispatch is not a post. A run that skipped on purpose ends green and
+            // leaves a "No post this run" annotation on its job (main.py,
+            // no_post_annotation); a red run is already seen. Count the rest as posted.
+            let posted = 0;
+            for (const run of recentRuns) {
+              if (run.status !== 'completed' || run.conclusion !== 'success') continue;
+              const { data } = await github.rest.actions.listJobsForWorkflowRun({
+                owner, repo, run_id: run.id,
+              });
+              const job = data.jobs.find((j) => j.name === 'post');
+              const notes = job
+                ? (await github.rest.checks.listAnnotations({
+                    owner, repo, check_run_id: job.id,
+                  })).data
+                : [];
+              const skip = notes.find((n) => n.title === 'No post this run');
+              if (skip) {
+                core.warning(`${run.created_at}: ${skip.message} (run ${run.id})`);
+              } else {
+                posted += 1;
+              }
+            }
+            core.info(`Green runs that posted: ${posted}`);
+
+            core.setOutput('posted', String(posted));
             core.setOutput('expected', String(expectedRuns));
             core.setOutput('window_start', windowStart.toISOString());
             core.setOutput('count', String(runCount));
@@ -59,10 +85,19 @@ jobs:
         run: |
           echo "daily_post workflow_dispatch runs in the last ${WINDOW_HOURS}h: ${{ steps.count-runs.outputs.count }}"
           echo "expected minimum: ${{ steps.count-runs.outputs.expected }}"
+          echo "green runs that posted: ${{ steps.count-runs.outputs.posted }}"
           echo "window start (UTC): ${{ steps.count-runs.outputs.window_start }}"
 
       - name: Fail when dispatch count is below expectation
         if: ${{ fromJSON(steps.count-runs.outputs.count) < fromJSON(steps.count-runs.outputs.expected) }}
         run: |
           echo "Expected at least ${{ steps.count-runs.outputs.expected }} workflow_dispatch runs in the last ${WINDOW_HOURS}h, but found ${{ steps.count-runs.outputs.count }}."
+          exit 1
+
+      # One skipped run is normal (a draft failed its checks: that is the guardrail
+      # working) and shows above as a warning. A whole window with no post is not.
+      - name: Fail when no run posted
+        if: ${{ fromJSON(steps.count-runs.outputs.posted) < 1 }}
+        run: |
+          echo "No daily_post run posted in the last ${WINDOW_HOURS}h: ${{ steps.count-runs.outputs.count }} dispatched, none green with a post. Warnings above name each skip."
           exit 1

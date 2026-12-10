@@ -82,6 +82,8 @@ class BroadcastPayload:
     thread_pause_profile: str
     bsky_broadcast_client: Any
     pioneer_entry: Optional[Dict[str, Any]] = None
+    # Why a run that posted nothing posted nothing (#362). Empty when it posted.
+    skipped_reason: str = ""
     bsky_sent_uris: List[str] = field(default_factory=list)
     mastodon_sent_ids: List[str] = field(default_factory=list)
     # What each platform actually put on the wire, index-aligned with the
@@ -426,6 +428,7 @@ async def broadcasting_stage(content_prep: ContentPrepPayload, settings: Setting
             thread_pause_profile=DEFAULT_THREAD_PAUSE_PROFILE,
             bsky_broadcast_client=content_prep.bsky_client,
             pioneer_entry=content_prep.pioneer_entry,
+            skipped_reason="no draft passed the checks, or no model answered",
         )
 
     # v4.21: align the link card + attribution with the item the model
@@ -462,6 +465,7 @@ async def broadcasting_stage(content_prep: ContentPrepPayload, settings: Setting
                 thread_pause_profile=DEFAULT_THREAD_PAUSE_PROFILE,
                 bsky_broadcast_client=content_prep.bsky_client,
                 pioneer_entry=content_prep.pioneer_entry,
+                skipped_reason="the post's source is not an item that was offered",
             )
 
         assert chosen_link is not None
@@ -564,6 +568,7 @@ async def broadcasting_stage(content_prep: ContentPrepPayload, settings: Setting
             thread_pause_profile=thread_pause_profile,
             bsky_broadcast_client=bsky_client,
             pioneer_entry=content_prep.pioneer_entry,
+            skipped_reason="the story could not be reserved",
         )
 
     SafeLogger.info("broadcast_started", "Initiating concurrent delivery", platform="multi")
@@ -1070,6 +1075,24 @@ async def persistence_stage(automation: AutomationPayload) -> None:
     update_seen_articles(_apply)
 
 
+# The title schedule-health.yml looks for on the run's job (#362).
+NO_POST_TITLE = "No post this run"
+
+
+def no_post_annotation(broadcast: BroadcastPayload) -> Optional[str]:
+    """A GitHub warning annotation for a run that posted nothing, else None.
+
+    A deliberate skip stays a green run (guardrail 3), so the run's colour cannot
+    say it happened. The annotation can: it sits on the job, where the schedule
+    health check reads it. The text is fixed: a topic or a model's words never
+    go into a workflow command.
+    """
+    if broadcast.content_list:
+        return None
+    reason = broadcast.skipped_reason or "nothing was posted"
+    return f"::warning title={NO_POST_TITLE}::{broadcast.mode}: {reason}"
+
+
 def incomplete_platforms(broadcast: BroadcastPayload, mastodon_enabled: bool) -> List[str]:
     """The platforms that received fewer posts than the thread has.
 
@@ -1143,6 +1166,10 @@ async def main():
     # Frederik, not from a model. handle_interactions is parked, not deleted.
 
     SafeLogger.info("run_completed", "Intelligence cycle complete", mode=broadcast.mode, platform="system")
+
+    notice = no_post_annotation(broadcast)
+    if notice:
+        print(notice, flush=True)
 
     # A post that reached only part of its audience must not end green: on
     # 2026-11-18 Mastodon 404'd every attempt, the run was green, and nobody
