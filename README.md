@@ -1,4 +1,4 @@
-# Bluesky & Mastodon Daily Poster (v4.34.0)
+# Bluesky & Mastodon Daily Poster (v4.35.0)
 
 ![Daily Post](https://github.com/askfredbv/bluesky-bot/actions/workflows/daily_post.yml/badge.svg)
 
