@@ -1,4 +1,4 @@
-name: Annotation probe (throwaway, #362)
+name: Annotation probe throwaway
 
 on:
   pull_request:
@@ -10,4 +10,5 @@ jobs:
       contents: read
     steps:
       - name: Print the skip annotation exactly as main.py does
-        run: echo "::warning title=No post this run::curator: the story could not be reserved"
+        run: |
+          echo "::warning title=No post this run::curator: the story could not be reserved"
