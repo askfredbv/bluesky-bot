@@ -199,9 +199,9 @@ async def mode_selection_stage() -> ModeSelectionPayload:
         # voice — only the closing task line differs (Strategist asks for the
         # longer-horizon take).
         mode = Mode.MENTOR if now.toordinal() % 2 == 0 else Mode.STRATEGIST
-    # Test hook: FORCE_MODE (workflow_dispatch input) pins the mode for a manual
-    # run — e.g. forcing Mentor to validate the image path. Blank/invalid keeps
-    # the normal hour-based selection, so scheduled runs are unaffected.
+    # FORCE_MODE (workflow_dispatch input) pins the mode: the morning cron job
+    # passes curator (#265), and manual runs use it for validation. Blank or
+    # invalid keeps the hour-based selection, which the afternoon job relies on.
     forced = os.environ.get("FORCE_MODE", "").strip().lower()
     if forced in (Mode.CURATOR, Mode.MENTOR, Mode.STRATEGIST):
         mode = Mode(forced)

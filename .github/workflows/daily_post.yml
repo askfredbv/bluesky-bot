@@ -10,11 +10,14 @@ on:
   # 16:30 Brussels until 2026-10-26; it moved to 19:00 for a four-week test of
   # a US-daytime slot, read out on 2026-11-24. The mode split (main.py,
   # hour < 11 UTC = Curator) holds for both.
+  # The morning cron job passes force_mode=curator, so a late dispatch stays a
+  # Curator run. The afternoon job must pass no mode: main.py alternates Mentor
+  # and Strategist by day, and forcing one would switch the other off (#265).
   # GitHub's built-in schedule is intentionally removed to avoid duplicate posts and timing delays.
   workflow_dispatch:
     inputs:
       force_mode:
-        description: "Force mode: curator / mentor / strategist (blank = hour-based). Test/validation only."
+        description: "Force mode: curator / mentor / strategist (blank = hour-based). The morning cron job passes curator (#265); leave the afternoon job blank."
         required: false
         default: ""
       force_image:
