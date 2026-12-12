@@ -1080,7 +1080,6 @@ REGISTER A: STRATEGIC ADVISORY (longer-form, no contractions, careful argument s
   "The draft is rarely good enough to send without revision; it is almost always good enough to react to, which turns out to be considerably faster than writing from a blank page."
   "That is a rational position for them. It is a strategic problem for you."
   "The tool rarely fails. Adoption fails."
-  "Most CRM problems don't announce themselves. There's no error message, no alert, no moment where everything suddenly stops working. The data just drifts. Quietly."
   "If your position exists only in your head, theirs will be on paper. That is not a fair fight."
 
 REGISTER B: CASUAL NARRATIVE (shorter, contractions OK, dry exasperation). Use this for Pioneer entries, reactive observations, and Mentor in social-shape mode:
