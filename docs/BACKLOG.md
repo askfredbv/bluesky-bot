@@ -26,10 +26,6 @@ The four 2027 objectives, how each is measured, and the six guardrails are in
 
 Anything meant to be built is a GitHub issue, not a bullet here.
 
-- [#293](https://github.com/askfredbv/bluesky-bot/issues/293) — Secrets now environment-only: live-verify every workflow that uses them
-- [#295](https://github.com/askfredbv/bluesky-bot/issues/295) — v4.33.0 and the loose ends from 2026-11-16
-- [#265](https://github.com/askfredbv/bluesky-bot/issues/265) — Pass an explicit mode on the scheduled dispatches
-- [#264](https://github.com/askfredbv/bluesky-bot/issues/264) — De-bias phase 2: bound the keyword magnitudes
-- [#269](https://github.com/askfredbv/bluesky-bot/issues/269) — Architecture direction: answer the five owner questions
+- [#356](https://github.com/askfredbv/bluesky-bot/issues/356) — Grounding check passes a named person's claims stated as plain fact
+- [#317](https://github.com/askfredbv/bluesky-bot/issues/317) — Open-work ledger
 - [#255](https://github.com/askfredbv/bluesky-bot/issues/255) — Recheck Gemini Code Assist sunset impact before 2027-01-31
-- [#332](https://github.com/askfredbv/bluesky-bot/issues/332) — Voice drift: anecdote posts read as summary; contraction in a Register A post
