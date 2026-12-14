@@ -528,6 +528,97 @@
       "title": "Ivan Sutherland's Sketchpad",
       "detail": "Ivan Sutherland wrote Sketchpad in 1963 in the course of his PhD thesis. It ran on the MIT Lincoln Laboratory TX-2, and the user drew on the screen with a light pen.",
       "link": "https://en.wikipedia.org/wiki/Sketchpad"
+    },
+    {
+      "id": "deltar-electric-rivers",
+      "category": "artifact",
+      "title": "Deltar modelled rivers with electricity",
+      "detail": "The Deltar simulated tides and rivers with electricity. Each module stood for one stretch of a river, using currents and voltages to represent the water flow and level at both ends.",
+      "link": "https://en.wikipedia.org/wiki/Deltar"
+    },
+    {
+      "id": "holborn-born-in-holland",
+      "category": "lore",
+      "title": "The name behind the Dutch Holborn 9100",
+      "detail": "Dutch computer manufacturer Holborn released the Holborn 9100 in 1981. The name Holborn comes from a phrase about its place of origin, “born in Holland”.",
+      "link": "https://en.wikipedia.org/wiki/Holborn_9100"
+    },
+    {
+      "id": "philips-p2000-parts",
+      "category": "artifact",
+      "title": "Philips built a computer with dictation machine parts",
+      "detail": "Philips already made components for television sets and dictation machines. It used parts from both product lines to speed up the design of the P2000 computer.",
+      "link": "https://en.wikipedia.org/wiki/Philips_P2000"
+    },
+    {
+      "id": "wikiwikiweb-camelcase",
+      "category": "lore",
+      "title": "CamelCase created links on WikiWikiWeb",
+      "detail": "On WikiWikiWeb, the way you typed a name could turn it into a link to another page. You joined words together, giving each a capital letter. The technique is called camel case.",
+      "link": "https://en.wikipedia.org/wiki/WikiWikiWeb"
+    },
+    {
+      "id": "pressey-befunge",
+      "category": "lore",
+      "title": "Befunge was designed to be hard to compile",
+      "detail": "Chris Pressey created Befunge for the Amiga in 1993, trying to devise a language that was as hard to compile as possible. A Befunge program is laid out on a two-dimensional grid.",
+      "link": "https://en.wikipedia.org/wiki/Befunge"
+    },
+    {
+      "id": "stanford-bunny",
+      "category": "artifact",
+      "title": "The Stanford bunny is made of 69,451 triangles",
+      "detail": "The Stanford bunny began as a ceramic rabbit figurine. A three-dimensional scan of the figurine supplied the data for a digital model made up of 69,451 triangles.",
+      "link": "https://en.wikipedia.org/wiki/Stanford_bunny"
+    },
+    {
+      "id": "newell-utah-teapot",
+      "category": "lore",
+      "title": "Sandra Newell suggested the Utah teapot over tea",
+      "detail": "The idea for the Utah teapot came up as the Newells sat down for tea. Sandra Newell suggested to her husband that he use their own tea set as the subject of a model.",
+      "link": "https://en.wikipedia.org/wiki/Utah_teapot"
+    },
+    {
+      "id": "game-boy-printer-colour",
+      "category": "artifact",
+      "title": "The Game Boy Printer got its colour from the paper",
+      "detail": "The Game Boy Printer produced monochrome images. Nintendo offered a way to get some colour into the prints by selling rolls of printer paper in different colours.",
+      "link": "https://en.wikipedia.org/wiki/Game_Boy_Printer"
+    },
+    {
+      "id": "worsley-meccano",
+      "category": "pioneer",
+      "title": "Beatrice Worsley's Meccano differential analyzer",
+      "detail": "In the summer of 1948 Beatrice Worsley built a differential analyzer out of Meccano parts. It was similar to one that Douglas Hartree and Arthur Porter had described in 1935.",
+      "link": "https://en.wikipedia.org/wiki/Beatrice_Worsley"
+    },
+    {
+      "id": "allen-fortran-source",
+      "category": "pioneer",
+      "title": "Frances Allen learned compilers by reading source code",
+      "detail": "Frances Allen learned how the Fortran compiler worked by reading its source code. That experience started a research interest in compiler design that lasted her whole life.",
+      "link": "https://en.wikipedia.org/wiki/Frances_Allen"
+    },
+    {
+      "id": "moler-matlab",
+      "category": "pioneer",
+      "title": "MATLAB began as a way for students to avoid Fortran",
+      "detail": "Cleve Moler created MATLAB for his students at the University of New Mexico. The numerical computing package let them use numerical libraries without having to write Fortran.",
+      "link": "https://en.wikipedia.org/wiki/Cleve_Moler"
+    },
+    {
+      "id": "johnson-yacc",
+      "category": "lore",
+      "title": "Stephen Johnson called his program Yet Another Compiler-Compiler",
+      "detail": "Stephen C. Johnson developed a Unix program called Yacc. The name expands to “Yet Another Compiler-Compiler”, with the two occurrences of “Compiler” supplying the two Cs.",
+      "link": "https://en.wikipedia.org/wiki/Yacc"
+    },
+    {
+      "id": "moore-forth-name",
+      "category": "lore",
+      "title": "FORTH was FOURTH, cut to five characters",
+      "detail": "Charles Moore recalled naming Forth after FOURTH, for fourth-generation computer language. It ran on the IBM 1130, which permitted identifiers of only five characters, so the name was shortened.",
+      "link": "https://en.wikipedia.org/wiki/Forth_%28programming_language%29"
     }
   ]
 }
