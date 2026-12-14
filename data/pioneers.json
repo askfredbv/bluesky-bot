@@ -607,13 +607,6 @@
       "link": "https://en.wikipedia.org/wiki/Cleve_Moler"
     },
     {
-      "id": "kernighan-hello-b",
-      "category": "lore",
-      "title": "Hello and world appeared in a lesson about strings",
-      "detail": "In 1972 Brian Kernighan used the words “hello” and “world” in an example in the B programming language. The subject he was explaining was memory management for strings.",
-      "link": "https://en.wikipedia.org/wiki/Brian_Kernighan"
-    },
-    {
       "id": "johnson-yacc",
       "category": "lore",
       "title": "Stephen Johnson called his program Yet Another Compiler-Compiler",
