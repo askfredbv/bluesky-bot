@@ -619,6 +619,13 @@
       "title": "FORTH was FOURTH, cut to five characters",
       "detail": "Charles Moore recalled naming Forth after FOURTH, for fourth-generation computer language. It ran on the IBM 1130, which permitted identifiers of only five characters, so the name was shortened.",
       "link": "https://en.wikipedia.org/wiki/Forth_%28programming_language%29"
+    },
+    {
+      "id": "kernighan-b-three-pieces",
+      "category": "lore",
+      "title": "Kernighan's B tutorial printed \"hello, world\" in three pieces",
+      "detail": "In his tutorial for the language B, Kernighan stores \"hell\", \"o, w\" and \"orld\" in three external variables and prints them in turn. The example is there to show how external variables work, not strings.",
+      "link": "https://www.nokia.com/bell-labs/about/dennis-m-ritchie/btut.pdf#page=4"
     }
   ]
 }
