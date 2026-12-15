@@ -400,28 +400,28 @@
       "id": "daemen-rijmen-aes",
       "category": "hero",
       "title": "Joan Daemen and Vincent Rijmen designed the cipher behind AES",
-      "detail": "AES, the encryption standard the US government announced in November 2001, is a variant of Rijndael, designed by two Belgian cryptographers, Joan Daemen and Vincent Rijmen. Fifteen designs were presented and evaluated over a five-year process.",
+      "detail": "AES, the encryption standard the US government announced in November 2001, is a variant of Rijndael, designed by two Belgian cryptographers, Joan Daemen and Vincent Rijmen. Fifteen designs were evaluated over a five-year process.",
       "link": "https://en.wikipedia.org/wiki/Advanced_Encryption_Standard"
     },
     {
       "id": "otlet-mundaneum",
       "category": "pioneer",
       "title": "Paul Otlet and the Mundaneum",
-      "detail": "Paul Otlet and Henri La Fontaine, two Belgian lawyers, set out to gather all the world's knowledge on index cards: more than 12 million index cards and documents by the end. In 1934 Otlet drew plans for a network of \"electric telescopes\" reading from connected libraries. The Mundaneum is now an archive and museum in Mons.",
+      "detail": "Paul Otlet and Henri La Fontaine, two Belgian lawyers, set out to gather all the world's knowledge on index cards: more than 12 million index cards and documents by the end. In 1934 Otlet drew plans for a network of \"electric telescopes\".",
       "link": "https://en.wikipedia.org/wiki/Mundaneum"
     },
     {
       "id": "haartsen-bluetooth",
       "category": "hero",
       "title": "Jaap Haartsen and Bluetooth",
-      "detail": "Dutch engineer Jaap Haartsen worked on Bluetooth at Ericsson in Lund. The name was meant as a placeholder, after the Danish king Harald Bluetooth, proposed in 1997 by Jim Kardach of Intel. It stuck because the trademark search on the alternative, RadioWire, could not be finished in time.",
+      "detail": "Jaap Haartsen worked on Bluetooth at Ericsson. The name was meant as a placeholder, after the Danish king Harald Bluetooth, proposed in 1997 by Jim Kardach. It stuck because the trademark search on the alternative, RadioWire, could not be finished in time.",
       "link": "https://en.wikipedia.org/wiki/Bluetooth"
     },
     {
       "id": "flowers-colossus",
       "category": "hero",
       "title": "Tommy Flowers built Colossus",
-      "detail": "Tommy Flowers, a Post Office engineer, built Colossus to break the German Lorenz cipher. He paid part of it himself and was granted £1,000 afterwards, which did not cover it. The Official Secrets Act kept him from claiming the work, and it was not fully acknowledged until the 1970s.",
+      "detail": "Tommy Flowers built Colossus to break the German Lorenz cipher. He paid part of it himself and was granted £1,000, which did not cover it. The Official Secrets Act kept him from claiming the work, and it was not fully acknowledged until the 1970s.",
       "link": "https://en.wikipedia.org/wiki/Tommy_Flowers"
     },
     {
@@ -435,21 +435,21 @@
       "id": "strachey-draughts-love",
       "category": "artifact",
       "title": "Christopher Strachey's draughts and love letters",
-      "detail": "Christopher Strachey wrote a draughts program in 1951, first on the Pilot ACE, and by summer 1952 it played a full game at reasonable speed on the Manchester machine. That summer he also wrote a love-letter generator, described as the first example of computer-generated literature.",
+      "detail": "Christopher Strachey wrote a draughts program in 1951 and by summer 1952 it played a full game on the Manchester machine. That summer he also wrote a love-letter generator, described as the first example of computer-generated literature.",
       "link": "https://en.wikipedia.org/wiki/Christopher_Strachey"
     },
     {
       "id": "booth-assembly",
       "category": "hero",
       "title": "Kathleen Booth and assembly language",
-      "detail": "Kathleen Booth is credited with co-writing the first assembly language. At Birkbeck College the Booths' team produced three machines between 1947 and 1953: ARC, SEC and APE(X)C. In 1955 the group demonstrated a machine translating a French sentence into English.",
+      "detail": "Kathleen Booth is credited with co-writing the first assembly language. The Booths' team produced three machines between 1947 and 1953: ARC, SEC and APE(X)C. In 1955 the group demonstrated a machine translating a French sentence into English.",
       "link": "https://en.wikipedia.org/wiki/Kathleen_Booth"
     },
     {
       "id": "shirley-freelance",
       "category": "hero",
       "title": "Steve Shirley and Freelance Programmers",
-      "detail": "Stephanie Shirley started Freelance Programmers with £6 of capital, to give women with dependents work they could do from home. It had only three male programmers among its first 300 staff. She signed as \"Steve\" because letters under her real name went unanswered.",
+      "detail": "Stephanie Shirley started Freelance Programmers with £6 of capital, to give women with dependents work from home. It had only three male programmers among its first 300 staff. She signed as \"Steve\" because letters under her real name went unanswered.",
       "link": "https://en.wikipedia.org/wiki/Steve_Shirley"
     },
     {
@@ -463,7 +463,7 @@
       "id": "tomlinson-at-sign",
       "category": "hero",
       "title": "Ray Tomlinson and the @ sign",
-      "detail": "In 1971 Ray Tomlinson adapted an existing program, SNDMSG, to run on TENEX. He incorporated source code from CPYNET, his file-transfer program for the ARPANET, into SNDMSG, so users could send messages to others on different computers: the first networked email system. He chose the @ sign to separate the username from the name of the machine, because it was not used in usernames or in TENEX programming. The user@host format is still standard in email addresses.",
+      "detail": "In 1971 Ray Tomlinson adapted an existing program, SNDMSG, to run on TENEX. He chose the @ sign to separate the username from the name of the machine, because it was not used in usernames or in TENEX programming.",
       "link": "https://en.wikipedia.org/wiki/Ray_Tomlinson"
     },
     {
@@ -477,42 +477,42 @@
       "id": "cocks-gchq-public-key",
       "category": "hero",
       "title": "Clifford Cocks and public-key cryptography at GCHQ",
-      "detail": "Clifford Cocks joined GCHQ's CESG in September 1973. Nick Patterson told him about James Ellis's non-secret encryption, and Cocks used prime factorization to develop what later became known as the RSA algorithm. The work stayed secret until Cocks gave a public talk on GCHQ's public-key research on 18 December 1997.",
+      "detail": "Clifford Cocks joined GCHQ's CESG in September 1973. Cocks used prime factorization to develop what later became known as the RSA algorithm. The work stayed secret until Cocks gave a public talk on GCHQ's public-key research on 18 December 1997.",
       "link": "https://en.wikipedia.org/wiki/Clifford_Cocks"
     },
     {
       "id": "shannon-theseus",
       "category": "project",
       "title": "Claude Shannon's maze mouse, Theseus",
-      "detail": "In 1950 Claude Shannon designed and built a learning machine called Theseus, with the help of his wife, Betty. A mechanical mouse searched the corridors of a maze until it found the target. After much trial and error it learned the shortest path. It appears to have been the first artificial learning device of its kind.",
+      "detail": "In 1950 Claude Shannon designed and built a learning machine called Theseus, with the help of his wife, Betty. A mechanical mouse searched the corridors of a maze until it found the target. After much trial and error it learned the shortest path.",
       "link": "https://en.wikipedia.org/wiki/Claude_Shannon"
     },
     {
       "id": "paterson-qdos",
       "category": "hero",
       "title": "Tim Paterson and QDOS",
-      "detail": "In April 1980 Tim Paterson began QDOS, the Quick and Dirty Operating System, because an 8086 board was selling slowly without a true operating system. It was soon renamed 86-DOS. Microsoft secured the rights to market 86-DOS to other hardware manufacturers, and renamed it MS-DOS on 27 July 1981.",
+      "detail": "In April 1980 Tim Paterson began QDOS, because an 8086 board was selling slowly without a true operating system. It was soon renamed 86-DOS. Microsoft secured the rights to market 86-DOS, and renamed it MS-DOS on 27 July 1981.",
       "link": "https://en.wikipedia.org/wiki/Tim_Paterson"
     },
     {
       "id": "turing-turochamp",
       "category": "project",
       "title": "Alan Turing's Turochamp",
-      "detail": "In 1948 Alan Turing and David Champernowne designed Turochamp, a chess program that Turing never managed to run on a computer, because its algorithm was too complex for the early computers of the time. In the summer of 1952 Turing played a match against Alick Glennie by executing the program by hand, step by step. The program lost in 29 moves.",
+      "detail": "In 1948 Alan Turing and David Champernowne designed Turochamp, a chess program that Turing never managed to run on a computer. In 1952 Turing played a match against Alick Glennie by executing the program by hand, step by step. The program lost in 29 moves.",
       "link": "https://en.wikipedia.org/wiki/Turochamp"
     },
     {
       "id": "spacewar-pdp1",
       "category": "artifact",
       "title": "Spacewar! on the PDP-1",
-      "detail": "Steve Russell, in collaboration with others, developed Spacewar! for the newly installed DEC PDP-1 minicomputer at MIT, released in April 1962. Two players each fly a ship, the needle or the wedge, and try to shoot each other while avoiding the star. The game was in the public domain and was widely recreated on other computers.",
+      "detail": "Steve Russell developed Spacewar! for the DEC PDP-1 minicomputer at MIT, released in April 1962. Two players each fly a ship and try to shoot each other while avoiding the star. The game was in the public domain and was recreated on other computers.",
       "link": "https://en.wikipedia.org/wiki/Spacewar%21"
     },
     {
       "id": "babbage-difference-engine-2",
       "category": "project",
       "title": "Babbage's Difference Engine No. 2, built in 1991",
-      "detail": "Under Doron Swade, then Curator of Computing, the Science Museum in London built a working calculating section of Babbage's Difference Engine No. 2, from 1985 to 1991. The printer Babbage originally designed for it was completed in 2002. Both were built to tolerances achievable with 19th-century technology.",
+      "detail": "Under Doron Swade the Science Museum built a calculating section of Babbage's Difference Engine No. 2, from 1985 to 1991. The printer Babbage designed for it was completed in 2002. Both were built to tolerances achievable with 19th-century technology.",
       "link": "https://en.wikipedia.org/wiki/Difference_engine"
     },
     {
