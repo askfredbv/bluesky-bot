@@ -624,7 +624,7 @@
       "id": "kernighan-b-three-pieces",
       "category": "lore",
       "title": "Kernighan's B tutorial printed \"hello, world\" in three pieces",
-      "detail": "In his tutorial for the language B, Kernighan stores \"hell\", \"o, w\" and \"orld\" in three external variables and prints them in turn. The example is there to show how external variables work, not strings.",
+      "detail": "In his tutorial for the language B, Kernighan stores 'hell', 'o, w' and 'orld' in three external variables and prints them in turn. The example is there to show how external variables work, not strings.",
       "link": "https://www.nokia.com/bell-labs/about/dennis-m-ritchie/btut.pdf#page=4"
     }
   ]
