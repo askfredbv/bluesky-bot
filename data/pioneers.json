@@ -561,7 +561,7 @@
       "id": "pressey-befunge",
       "category": "lore",
       "title": "Befunge was designed to be hard to compile",
-      "detail": "Chris Pressey created Befunge for the Amiga in 1993, trying to devise a language that was as hard to compile as possible. A Befunge program is laid out on a two-dimensional grid.",
+      "detail": "Chris Pressey created Befunge for the Amiga in 1993, trying to devise a language that was as hard to compile as possible. A Befunge program is laid out on a two-dimensional grid, and it can write new instructions into that grid while it runs.",
       "link": "https://en.wikipedia.org/wiki/Befunge"
     },
     {
