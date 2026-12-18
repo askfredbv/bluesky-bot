@@ -26,6 +26,7 @@ The four 2027 objectives, how each is measured, and the six guardrails are in
 
 Anything meant to be built is a GitHub issue, not a bullet here.
 
+- [#374](https://github.com/askfredbv/bluesky-bot/issues/374) — A run whose models all fail posts nothing: draw a second Pioneer card once (built, merged not yet exercised)
 - [#356](https://github.com/askfredbv/bluesky-bot/issues/356) — Grounding check passes a named person's claims stated as plain fact
 - [#317](https://github.com/askfredbv/bluesky-bot/issues/317) — Open-work ledger
 - [#255](https://github.com/askfredbv/bluesky-bot/issues/255) — Recheck Gemini Code Assist sunset impact before 2027-01-31
