@@ -667,7 +667,7 @@ def select_pioneer_topic(
     if not isinstance(raw_recent, list):
         raw_recent = []  # corrupt state: treat as empty, never crash the run
     cooldown_ids = {e["id"] for e in prune_pioneer_recent(raw_recent)}
-    posted_ids = {e["id"] for e in raw_recent if isinstance(e, dict) and "id" in e}
+    posted_ids = _posted_pioneer_ids(raw_recent)
 
     # 1. Date match
     for entry in PIONEER_EVENTS_DATED:
@@ -682,6 +682,37 @@ def select_pioneer_topic(
     available = [e for e in PIONEER_FACTS_UNDATED if e["id"] not in posted_ids]
     if not available:
         return None  # pool used up: the caller falls back to the news
+    return {"entry": rng.choice(available), "pool": "undated"}
+
+
+def _posted_pioneer_ids(raw_recent: Any) -> set:
+    """Every id ever recorded as posted; a corrupt history reads as empty."""
+    if not isinstance(raw_recent, list):
+        return set()
+    return {e["id"] for e in raw_recent if isinstance(e, dict) and "id" in e}
+
+
+def redraw_pioneer_topic(
+    seen_data: Optional[Dict[str, Any]],
+    failed_id: str,
+    *,
+    rng: Optional[random.Random] = None,
+) -> Optional[Dict[str, Any]]:
+    """One other undated entry, for a run whose first Pioneer card produced no post (#374).
+
+    Same pool and never-repeat rule as ``select_pioneer_topic``, minus the card that
+    just failed. Drawn at random, not by most slack: since #373 every card fits its
+    post, and picking the shortest would favour the thin cards that also fail.
+    Returns ``None`` when nothing else is left.
+    """
+    rng = cast(random.Random, rng or random)
+    posted_ids = _posted_pioneer_ids((seen_data or {}).get("pioneer_recent", []))
+    available = [
+        e for e in PIONEER_FACTS_UNDATED
+        if e["id"] not in posted_ids and e["id"] != failed_id
+    ]
+    if not available:
+        return None
     return {"entry": rng.choice(available), "pool": "undated"}
 
 

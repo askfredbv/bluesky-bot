@@ -5,8 +5,8 @@ import random
 import uuid
 import re
 from datetime import datetime, timedelta, timezone
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional
+from dataclasses import dataclass, field, replace
+from typing import Any, Dict, List, Optional, Tuple
 from dotenv import load_dotenv
 
 # Internal Imports
@@ -26,7 +26,7 @@ from src.net_safety import canonical_url
 from src.llm import compose_model_chain
 from src.agents import (
     generate_content, generate_post_image,
-    filter_available_models, select_pioneer_topic, generate_mastodon_tags,
+    filter_available_models, select_pioneer_topic, redraw_pioneer_topic, generate_mastodon_tags,
 )
 from src.broadcasters import post_to_bluesky, post_to_mastodon
 from src.logger import SafeLogger
@@ -390,21 +390,41 @@ async def broadcasting_stage(content_prep: ContentPrepPayload, settings: Setting
     news_items = content_prep.news_items
     link_meta = content_prep.link_meta
     source_domain = content_prep.source_domain
-    content_list, chosen_topic, chosen_link = await generate_content(
-        creds.gemini_api_key,
-        content_prep.recent_posts,
-        mode=mode,
-        news_items=news_items,
-        model_priority=active_models,
-        pioneer_entry=content_prep.pioneer_entry,
-        # Only this mode's topics from the last 30 days are on cooldown.
-        recent_mode_topics=[
-            h["topic"]
-            for h in prune_mode_topic_history(content_prep.seen_data.get("mode_topic_history"))
-            if h["mode"] == mode
-        ],
-        anthropic_api_key=creds.anthropic_api_key,
-    )
+
+    async def _generate(prep: ContentPrepPayload) -> Tuple[List[str], str, Optional[str]]:
+        return await generate_content(
+            creds.gemini_api_key,
+            prep.recent_posts,
+            mode=mode,
+            news_items=news_items,
+            model_priority=active_models,
+            pioneer_entry=prep.pioneer_entry,
+            # Only this mode's topics from the last 30 days are on cooldown.
+            recent_mode_topics=[
+                h["topic"]
+                for h in prune_mode_topic_history(prep.seen_data.get("mode_topic_history"))
+                if h["mode"] == mode
+            ],
+            anthropic_api_key=creds.anthropic_api_key,
+        )
+
+    content_list, chosen_topic, chosen_link = await _generate(content_prep)
+
+    # #374: one unlucky Pioneer card should not cost the whole slot. Nothing has
+    # been broadcast or reserved yet, so a second card is safe; one redraw, never a
+    # loop. Rebinding content_prep makes every later read see the second card.
+    if not content_list and content_prep.pioneer_entry:
+        failed_id = content_prep.pioneer_entry["entry"]["id"]
+        redraw = redraw_pioneer_topic(content_prep.seen_data, failed_id)
+        if redraw:
+            SafeLogger.warn(
+                "pioneer_redraw",
+                "First Pioneer card produced no post; trying one other",
+                failed_id=failed_id,
+                new_id=redraw["entry"]["id"],
+            )
+            content_prep = replace(content_prep, pioneer_entry=redraw)
+            content_list, chosen_topic, chosen_link = await _generate(content_prep)
 
     # v4.18: if generate_content returned no content (all models exhausted),
     # skip the broadcast entirely. Same philosophy as v4.15.3's
