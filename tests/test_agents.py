@@ -575,15 +575,13 @@ def test_sync_generate_invalid_key_raises_clear_error(monkeypatch):
 @pytest.mark.asyncio
 async def test_model_failover_advances_to_next_model_on_api_error(monkeypatch):
     """An API-level exception on the primary model should cause the next
-    model to be tried. 2026-08-18 promoted gemini-3.7-flash to primary (voice
-    trial); this test fails on the primary (3.7-flash) and succeeds on the
-    immediate fallback (gemini-3.5-flash) to verify the failover still works
-    after the re-ordering."""
+    model to be tried: this test fails on the primary (gemini-3.8-flash) and
+    succeeds on the immediate fallback (gemini-3.6-flash)."""
     models_tried = []
 
     def _track_and_fail_primary(api_key, system_instr, task, model, anthropic_api_key=None):
         models_tried.append(model)
-        if model == "gemini-3.7-flash":
+        if model == "gemini-3.8-flash":
             raise ConnectionError("quota exceeded")
         return '["This is a long enough post that covers #AI and passes all validation checks."]'
 
@@ -595,8 +593,8 @@ async def test_model_failover_advances_to_next_model_on_api_error(monkeypatch):
         mode="mentor",
     )
 
-    assert "gemini-3.7-flash" in models_tried
-    assert "gemini-3.5-flash" in models_tried
+    assert "gemini-3.8-flash" in models_tried
+    assert "gemini-3.6-flash" in models_tried
     assert isinstance(content, list)
     assert len(content) >= 1
     assert "quota exceeded" not in content[0]
@@ -611,9 +609,9 @@ def test_thinking_budget_for_covers_model_families():
     from src.agents import _thinking_budget_for as budget
 
     # The Gemini 3.x flash line (matched by regex) all disable thinking.
-    assert budget("gemini-3.7-flash") == 0
+    assert budget("gemini-3.8-flash") == 0
     assert budget("gemini-3.6-flash") == 0
-    assert budget("gemini-3.5-flash") == 0
+    assert budget("gemini-3.6-flash") == 0
     # The 2.5 branches went with the models (redirected 2026-12-01).
     assert budget("gemini-2.5-flash") is None
     assert budget("gemini-2.5-pro") is None
@@ -643,7 +641,7 @@ async def test_model_failover_does_not_advance_on_json_error(monkeypatch):
 
     # Should have retried the same models 2x each — never jumped early due to JSON error
     # All models will be tried (2 attempts each), ending in exhaustion (empty list)
-    assert models_tried.count("gemini-3.5-flash") == 2
+    assert models_tried.count("gemini-3.6-flash") == 2
     assert content == []  # v4.18: exhausted chain returns empty, not placeholder
 
 
