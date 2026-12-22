@@ -413,11 +413,10 @@ MIN_TIER1_CANDIDATES: int = 1  # best-effort: only if the pool holds one
 # noise in the feed. Last hand refresh 2026-10-06, after the list had gone a
 # generation stale and missed the Gemini 4 Argon launch.
 MOMENTUM_PRODUCTS: List[str] = [
-    "gpt-6", "gpt 6", "gpt-5.2", "gpt-oss",
-    "gemini 4", "gemini 3.8", "gemini robotics",
-    "claude opus 5", "claude sonnet 5",
-    "qwen3.8", "deepseek v3.2", "mistral medium 3.5",
-    "north 2", "rho-1",
+    "gpt-6.3", "gpt-6.3 astra", "gpt-ada", "claude 5.6 sonnet", "claude 5.6 opus",
+    "gemini 4", "gemini titanium", "gemini helium", "gemini live 1", "gemini live duplex 1",
+    "qwen4", "kimi k3.2 flash", "mistral 5", "granite switch 4.1.2", "molmo 3",
+    "lyria 4", "lfm3",
 ]
 MOMENTUM_PRODUCT_BONUS: float = 4.0
 
