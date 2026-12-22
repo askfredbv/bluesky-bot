@@ -2,7 +2,7 @@
 
 > **History, not direction (2026-11-18).** [`PLAN_2027.md`](PLAN_2027.md) wins. Since 2026-10-12 the primary model is `claude-sonnet-5-5`, and the replies are Frederik's (#273). Phase 4b is parked: no `PROACTIVE_REPLY_WATCHLIST` secret is set, so a scan stages nothing.
 
-> Phase 1 (capture) and Phase 4a (recon) are **shipped**; Phase 4b (proactive replies) is **code-complete but dormant**; Phases 2 (digest), 3 (scoring) and 4c (expansion) were already **parked**. Current primary model is **`gemini-3.7-flash`** — the `gemini-2.5-pro` below is historical.
+> Phase 1 (capture) and Phase 4a (recon) are **shipped**; Phase 4b (proactive replies) is **code-complete but dormant**; Phases 2 (digest), 3 (scoring) and 4c (expansion) were already **parked**. The Gemini chain now leads with **`gemini-3.8-flash`**, behind Claude — the `gemini-2.5-pro` below is historical.
 
 > **Read [`RETRO_2026-05-08.md`](RETRO_2026-05-08.md) before executing further on this plan.** The phase ordering below (capture → digest → act → participate) was followed through 2026-04 / 2026-05 and shipped a coherent Phase 1, but the retro documents why the implicit assumption ("an audience exists to engage with the content") was wrong from the start. Phase 4 (proactive replies) is the only path in this plan that creates an audience; running 1→2→3 before 4 measured a feed that had no readers. Question whether the plan's phase order still matches the project's goal before adding work on top.
 
@@ -15,7 +15,7 @@ The project's explicit goal is now **Option 1: build a following.** Real audienc
 | Phase | Original ordering | New priority under Option 1 |
 |---|---|---|
 | 4b. MVP proactive replies | "After 4a produces ranked watchlist" (data-gated) | **First in line.** Only audience-acquisition lever in this plan. Watchlist exists. Stop waiting for Phase 1 data — that gate was conservative-by-default. |
-| Content-quality fixes (Curator template rewrite, Mentor topic pool, model swap to gemini-2.5-pro) | Not in plan; ad-hoc work | **Second priority.** Phase 4b will expose the feed to wider readership; output should be as good as we can make it cheaply before that lands. Model swap shipped 2026-05-08 (8c99378); the primary has since moved through gemini-3.5-flash to gemini-3.7-flash (see the status note at the top). |
+| Content-quality fixes (Curator template rewrite, Mentor topic pool, model swap to gemini-2.5-pro) | Not in plan; ad-hoc work | **Second priority.** Phase 4b will expose the feed to wider readership; output should be as good as we can make it cheaply before that lands. Model swap shipped 2026-05-08 (8c99378); the primary has since moved through gemini-3.5-flash and gemini-3.7-flash to gemini-3.8-flash (see the status note at the top). |
 | 1. Capture telemetry (Steps 1–5) | First | ✅ Shipped, production-confirmed v4.17.0. Still useful — informs Phase 2 + Track A formatting features feed it. Lower priority for new work now. |
 | 4a. Recon (audit_watchlist) | "Anytime after Phase 1 ships" | ✅ Shipped, 2 stake-able candidates. |
 | 2. Weekly digest | "After Phase 1 has run 2+ weeks" | **Lower priority under Option 1.** Useful when there's an audience to digest engagement from; less useful right now. Can still ship around ~2026-05-19 trigger, but not urgent. |

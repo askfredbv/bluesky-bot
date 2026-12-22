@@ -46,12 +46,13 @@ except Exception:
 # weren't published verbatim, so a few naming variants are probed per model.
 PROBE_CANDIDATES = [
     # Controls — should be present (the bot's current chain uses these)
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
+    # Older ids, kept as probes
     "gemini-3.7-flash",
     "gemini-3.5-flash",
     "gemini-2.5-pro",
     "gemini-2.5-flash",
-    # Newer Flash generations — the next upgrade targets
-    "gemini-3.6-flash",
     # Pro-tier probes (auditor / possible future primary)
     "gemini-3.5-pro",
     "gemini-3.5-pro-preview",

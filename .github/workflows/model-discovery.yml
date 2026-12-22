@@ -9,7 +9,7 @@ name: Model Discovery (diagnostic)
 # runners are allowed). So the only place the probe gives a true answer
 # is here, in the same environment the bot runs in.
 #
-# Use it whenever evaluating a model swap (e.g. is gemini-3.5-flash
+# Use it whenever evaluating a model swap (e.g. is gemini-3.8-flash
 # reachable?). Trigger from the Actions UI → "Run workflow".
 
 on:

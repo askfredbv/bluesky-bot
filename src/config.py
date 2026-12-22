@@ -90,8 +90,8 @@ MENTION_SANITIZE_MAX_CHARS: int = 500
 # What now stands between a model's suggestion and the feed:
 #   1. a lexical gate rejecting BANNED_HYPE_WORDS / BANNED_TEASER_PATTERNS
 #      and the mood tags in MASTODON_TAGS_EXCLUDED;
-#   2. a semantic review by a DIFFERENT model — gemini-3.7-flash proposes,
-#      gemini-3.5-flash reviews, and no distinct reviewer means no tags, so
+#   2. a semantic review by a DIFFERENT model — gemini-3.8-flash proposes,
+#      gemini-3.6-flash reviews, and no distinct reviewer means no tags, so
 #      a correlated mistake cannot approve itself;
 #   3. a strict verdict parser: real ints, in range, no duplicates, full
 #      coverage, or the whole response is discarded;
@@ -144,8 +144,8 @@ MASTODON_TAGS_ENABLED: bool = True
 # money rather than correctness.
 MASTODON_TAG_ECONOMY_MODELS: List[str] = [
     "claude-haiku-5-5",
-    "gemini-3.7-flash",
-    "gemini-3.5-flash",
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
 ]
 
 # Total wall-clock budget for naming tags. Tagging runs concurrently with the
@@ -435,9 +435,8 @@ GENERIC_IMAGE_PATTERNS: List[str] = [
 #
 # Since 2026-10-12 this whole list is the FALLBACK: ANTHROPIC_CHAIN_POSITION
 # below puts claude-sonnet-5-5 ahead of it (KEPT 2026-10-26). Within the list,
-# the lead is gemini-3.7-flash (KEPT 2026-08-19 after the voice trial) —
-# see the inline note on the list below. gemini-3.5-flash (the 2026-06-12 KEEP)
-# sits directly below as the known-good fallback.
+# the lead is gemini-3.8-flash, with gemini-3.6-flash
+# directly below it: see the inline note on the list.
 # History: v4.18.1 had made gemini-2.5-pro primary over 2.5-flash; 3.5-flash
 # then took over 2026-06-09. At ~4 inference calls per day the cost delta is
 # negligible — the ordering is driven by voice quality, not price. See
@@ -448,19 +447,12 @@ GENERIC_IMAGE_PATTERNS: List[str] = [
 # expose. If the primary isn't available for the API key, the chain falls
 # through to the next model cleanly without code changes.
 GEMINI_MODEL_PRIORITY: List[str] = [
-    # gemini-3.7-flash — PRIMARY, KEPT after the 2026-08-19 voice trial (promoted
-    # 2026-08-18, #68). Reachable + GA per the Model Discovery workflow, two
-    # generations newer than 3.5-flash, Flash-tier (the deliberate choice — Pro
-    # is overkill here) and cheaper on output. Benchmarks are coding/agentic
-    # only, so the voice was validated on the live feed, not the benchmark.
-    # Thinking is pinned to 0 in _thinking_budget_for() (agents.py) for the whole
-    # 3.x-flash line, so no empty-output risk. 3.5-flash sits directly below as
-    # the known-good fallback — if 3.7 fails or Google pulls it, the run still posts.
-    "gemini-3.7-flash",
-    # gemini-3.5-flash — prior primary, KEPT after the 2026-06-12 voice trial;
-    # now the immediate fallback. Held the two-register voice as sharp/terse/
-    # first-person as 2.5-pro while it was primary (2026-06-09 → 2026-08-18).
-    "gemini-3.5-flash",
+    # 2026-12-22: these replace gemini-3.7-flash and gemini-3.5-flash. Google's deprecations
+    # page says it already routes those ids here, so the rename names what runs. Neither has
+    # had a voice trial on the live feed (the two old ids had). Not gemini-4-neon: paid tier
+    # only and dearer, for a chain that is only the fallback.
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
     # v4.18 (2026-05-11): gemini-2.0-flash dropped (deprecated for new users).
     # 2026-08-18: gemini-1.5-flash-latest and gemma-3-27b-it removed too — the
     # Model Discovery workflow confirmed the key can no longer reach either, so
