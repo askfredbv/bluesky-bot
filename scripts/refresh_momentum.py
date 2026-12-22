@@ -8,9 +8,8 @@ the currently-trending flagship names, sanitises them hard, and rewrites the
 list in `config.py`.
 
 Idea borrowed from strike007-3000/BluBot's weekly config updater — adapted to
-this repo's discipline: the workflow opens a **PR** (never pushes to main), so
-every change goes through Codex + CI + a human merge, and the AI output is
-strictly sanitised before it is ever written into source.
+this repo's discipline: the AI output is strictly sanitised before it is ever
+written into source. No workflow runs this since 2026-12-22.
 
 Run: `python -m scripts.refresh_momentum` (needs GEMINI_API_KEY; the key is
 IP-restricted, so it only reaches the API from the GitHub runners). Best-effort:
