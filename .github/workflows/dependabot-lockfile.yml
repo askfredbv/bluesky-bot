@@ -76,10 +76,10 @@ jobs:
       # construction. No --upgrade: the existing pins (Dependabot's bumps
       # included) are kept wherever they resolve.
       - name: Regenerate runtime lockfile
-        run: pip-compile --quiet --no-header --no-annotate --strip-extras --output-file requirements.txt pyproject.toml
+        run: pip-compile --quiet --generate-hashes --no-header --no-annotate --strip-extras --output-file requirements.txt pyproject.toml
 
       - name: Regenerate dev lockfile
-        run: pip-compile --quiet --no-header --no-annotate --strip-extras --extra dev --output-file requirements-dev.txt pyproject.toml
+        run: pip-compile --quiet --generate-hashes --no-header --no-annotate --strip-extras --extra dev --output-file requirements-dev.txt pyproject.toml
 
       - name: See whether anything moved
         id: diff
