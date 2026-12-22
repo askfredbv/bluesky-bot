@@ -60,6 +60,31 @@ async def test_retry_tells_the_model_why_its_last_draft_failed(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_retry_keeps_every_earlier_reason_once(monkeypatch):
+    """2026-12-21: the retry carried only the last reason, so a writer fixed one
+    complaint by bringing back the one before it."""
+    tasks = []
+    long_a, long_b = '["' + "x" * 310 + '"]', '["' + "x" * 320 + '"]'
+    drafts = [long_a, long_b, long_a, '["This is a long enough primary post with #AI and enough detail to pass validation."]']
+
+    def _fail_three_times(_api_key, _system_instr, task, _model, anthropic_api_key=None):
+        tasks.append(task)
+        return drafts[len(tasks) - 1]
+
+    monkeypatch.setattr("src.agents._sync_generate", _fail_three_times)
+
+    content, _topic, _ = await generate_content(
+        api_key="fake-key", recent_posts=[], mode="mentor", model_priority=["m1", "m2"]
+    )
+
+    assert content
+    assert re.search(
+        r"<<<([0-9a-f]+)\nPost 0 is 310 chars, exceeds 300\nPost 0 is 320 chars, exceeds 300\n\1>>>",
+        tasks[3],
+    )
+
+
+@pytest.mark.asyncio
 async def test_retry_reason_names_the_post_that_failed_not_post_0(monkeypatch):
     """Codex on #303: with post 0 valid and post 1 failing, the reason was
     post 0's "Success", so the retry was told it failed for "Success"."""
