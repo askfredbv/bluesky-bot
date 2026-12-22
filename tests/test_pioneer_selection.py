@@ -212,3 +212,10 @@ def test_pioneer_prompts_do_not_tell_the_writer_the_detail_is_the_post(prompt):
     and likely drove the near-copies the share guard (#337) catches."""
     assert "detail IS the post" not in prompt
     assert "in your own" in prompt
+
+
+@pytest.mark.parametrize("bad_id", [[], {}, 7, None])
+def test_malformed_history_id_does_not_crash(patched_pools, bad_id):
+    now = datetime.now(timezone.utc).isoformat()
+    seen = {"pioneer_recent": [{"id": bad_id, "posted_at": now}]}
+    select_pioneer_topic(seen)

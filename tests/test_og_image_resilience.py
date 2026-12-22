@@ -252,3 +252,21 @@ async def test_a_dropped_thumbnail_lets_the_curator_fallback_run(monkeypatch):
 
     assert generated == b"generated-image"
     assert link_meta["image_data"] == b"generated-image"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("head,expected", [
+    ('<meta property="og:title" content="' + "A" * 500 + '">', "A" * 300),
+    ("<title></title>", "Technical Insight"),
+    ('<meta property="og:title">', "Technical Insight"),
+    ('<meta property="og:title"><title>Real title</title>', "Real title"),
+])
+async def test_card_title_is_bounded_and_never_empty(monkeypatch, head, expected):
+    _patch_url_guards(monkeypatch)
+
+    async def fake_safe_redirects(client, url, **kwargs):
+        return _Resp(text=head)
+
+    monkeypatch.setattr(utils, "get_with_safe_redirects", fake_safe_redirects)
+    meta = await utils.get_link_metadata("https://example.com/a")
+    assert meta["title"] == expected

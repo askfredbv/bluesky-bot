@@ -43,6 +43,8 @@ jobs:
   post:
     environment: production
     runs-on: ubuntu-latest
+    # Recent runs take 3-7 minutes; the default limit is six hours.
+    timeout-minutes: 30
     permissions:
       contents: read
 
@@ -195,6 +197,7 @@ jobs:
     needs: post
     if: ${{ always() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       issues: write

@@ -183,8 +183,10 @@ async def get_link_metadata(url: str) -> Dict[str, Any]:
                             )
                             img_data = None
 
+            title = (og_title.get('content') if og_title else None) or (soup.title.string if soup.title else None)
             return {
-                "title": og_title['content'] if og_title else soup.title.string if soup.title else "Technical Insight",
+                # Publisher-controlled and copied into the card: capped like the description.
+                "title": str(title or "Technical Insight")[:300],
                 "description": og_description['content'][:200] if og_description else "",
                 "image_data": img_data,
                 "url": url
