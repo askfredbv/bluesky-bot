@@ -9,8 +9,8 @@ def test_workflows_install_lockfiles_with_require_hashes():
     lines = [
         line.strip()
         for wf in (ROOT / ".github" / "workflows").glob("*.yml")
-        for line in wf.read_text(encoding="utf-8").splitlines()
-        if re.search(r"pip install .*-r requirements", line)
+        for line in wf.read_text(encoding="utf-8").replace("\\\n", " ").splitlines()
+        if re.search(r"pip install .*-r\s+requirements", line)
     ]
     assert lines
     assert all("--require-hashes" in line for line in lines), lines
