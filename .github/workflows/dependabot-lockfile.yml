@@ -21,7 +21,7 @@ name: Dependabot lockfile fix-up
 #     regenerated files, commits them and pushes. It is the only job that can
 #     write contents.
 #   - `dispatch`: a push made with GITHUB_TOKEN does NOT trigger the pull_request
-#     workflows (GitHub's recursion guard, see refresh_momentum.yml), and the
+#     workflows (GitHub's recursion guard), and the
 #     ruleset requires `tests` and `lockfile` on the PR head. So this job
 #     dispatches both workflows on the branch, and their check runs land on the
 #     new head commit. It is a job of its own so that "Re-run failed jobs" can

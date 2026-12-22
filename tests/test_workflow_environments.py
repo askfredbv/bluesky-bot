@@ -31,4 +31,4 @@ def test_the_check_actually_sees_the_secret_jobs():
         for job, block in _jobs(wf.read_text(encoding="utf-8")).items()
         if _SECRET.search(block)
     ]
-    assert len(seen) >= 10, seen
+    assert len(seen) >= 9, seen

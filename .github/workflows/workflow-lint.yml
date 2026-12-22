@@ -50,12 +50,9 @@ jobs:
         # unlike suppressing an audit, which would blind us to a future
         # high-confidence instance of that same class.
         #
-        # On the workflows as they stand (2026-10-21) zizmor reports 6 findings,
+        # On the workflows as they stand (2026-10-21) zizmor reports 5 findings,
         # every one of them LOW confidence, so this gate passes:
         #
-        #   - 1 `artipacked` (Medium severity): the checkout in
-        #     refresh_momentum.yml, which must keep its credential because the
-        #     job pushes a branch. Deliberate, and argued at that step.
         #   - 5 `template-injection` (Informational): `steps.count-runs.outputs.*`
         #     in two `run:` blocks in schedule-health.yml. These ARE shell
         #     contexts — an earlier version of this comment wrongly called them
