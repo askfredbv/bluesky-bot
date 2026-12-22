@@ -59,8 +59,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install --require-hashes -r requirements.txt
 
       # 2026-05-13: belt-and-suspenders to the WARN→ERROR promotion in
       # src/utils.py. The bot itself catches Gist write failures and falls
@@ -213,8 +212,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install --require-hashes -r requirements.txt
 
       - name: Open, update or close the feed-health issue
         env:
