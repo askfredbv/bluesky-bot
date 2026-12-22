@@ -18,10 +18,9 @@ prints a summary and exits 0; a flaky run must not page anyone.
 """
 from __future__ import annotations
 
+import argparse
 import asyncio
-import json
 import os
-import re
 import sys
 from pathlib import Path
 
@@ -41,32 +40,17 @@ from src.config import (  # noqa: E402
 )
 from src.logger import SafeLogger  # noqa: E402
 from src.net_safety import get_with_safe_redirects  # noqa: E402
-
-CONFIG_PATH = Path(__file__).resolve().parent.parent / "src" / "config.py"
-
-MAX_HEADLINES = 150
-MAX_PRODUCTS = 18          # hard cap on how many names we will write
-MIN_PRODUCTS = 8           # below this we do not trust the model — skip, don't shrink
-MAX_NAME_LEN = 30          # a flagship name is short; longer = model rambling
-# A momentum name is a product/model string: letters, digits, spaces, and the
-# few punctuation marks that show up in real names (gpt-4.5, o3, deepseek-v4).
-# Anything else is rejected — this is the injection guard: nothing that isn't
-# matched here can reach the quoted list literal in config.py.
-_SAFE_NAME = re.compile(r"^[a-z0-9][a-z0-9 .\-]{0,%d}$" % (MAX_NAME_LEN - 1))
-
-_PROMPT = (
-    "From the AI/tech news headlines below, list the flagship AI products and "
-    "models that are current momentum — the named systems a post about which is "
-    "categorically more consequential than a generic 'new feature' story "
-    "(e.g. gpt-5, claude 4, llama 4, gemini 3, grok 4, deepseek v4). Include "
-    "both shipped and clearly-anticipated named systems. Exclude generic terms, "
-    "companies, people, and events.\n\n"
-    "Return ONLY a JSON array of 12-18 lowercase strings, no prose. Each string "
-    "is a short product/model name (letters, digits, spaces, dots, hyphens only) "
-    "that carries a version or qualifier: 'claude 5', not 'claude'."
-    "\n\nHEADLINES:\n{headlines}"
+from scripts.momentum_artifact import (  # noqa: E402
+    MAX_HEADLINES,
+    MIN_PRODUCTS,
+    PROMPT as _PROMPT,
+    parse_json_array as _parse_json_array,
+    rewrite_momentum_products,
+    sanitize_products,
+    write_headlines_artifact,
 )
 
+CONFIG_PATH = Path(__file__).resolve().parent.parent / "src" / "config.py"
 
 _FEED_TIMEOUT = httpx.Timeout(
     connect=FEED_REQUEST_CONNECT_TIMEOUT_SECONDS,
@@ -165,66 +149,6 @@ def _ask_gemini(api_key: str, headlines: list[str]) -> list[str]:
     return []
 
 
-def _parse_json_array(text: str) -> list[str] | None:
-    """Extract a JSON array of strings from the model output (tolerant of fences)."""
-    match = re.search(r"\[.*\]", text, re.DOTALL)
-    if not match:
-        return None
-    try:
-        data = json.loads(match.group(0))
-    except json.JSONDecodeError:
-        return None
-    return data if isinstance(data, list) else None
-
-
-def sanitize_products(raw: list) -> list[str]:
-    """Hard allowlist filter: only short, safe product-name strings survive.
-
-    This is the injection guard — the output is written verbatim (quoted) into
-    config.py, so anything not matching _SAFE_NAME is dropped. A bare word with
-    no digit, space or hyphen is dropped too. Deduped, order preserved, capped
-    at MAX_PRODUCTS.
-    """
-    out: list[str] = []
-    seen: set[str] = set()
-    for item in raw:
-        if not isinstance(item, str):
-            continue
-        name = item.strip().lower()
-        # Same rule as test_momentum_products_are_substring_safe: a bare word
-        # ("claude", "timestral") substring-matches unrelated copy.
-        qualified = any(c.isdigit() for c in name) or " " in name or "-" in name
-        if name and name not in seen and qualified and _SAFE_NAME.match(name):
-            seen.add(name)
-            out.append(name)
-        if len(out) >= MAX_PRODUCTS:
-            break
-    return out
-
-
-def _format_list_body(items: list[str]) -> str:
-    """Render items as config.py list rows: 5 per line, 4-space indent, quoted."""
-    lines = []
-    for i in range(0, len(items), 5):
-        chunk = ", ".join(f'"{x}"' for x in items[i:i + 5])
-        lines.append(f"    {chunk},")
-    return "\n".join(lines)
-
-
-def rewrite_momentum_products(source: str, items: list[str]) -> str:
-    """Replace the MOMENTUM_PRODUCTS list body in a config.py source string.
-
-    Pure/text-only so it is unit-testable without touching disk. Raises if the
-    anchor is missing (fail loud rather than silently no-op).
-    """
-    pattern = re.compile(
-        r"(MOMENTUM_PRODUCTS: List\[str\] = \[\n)(.*?)(\n\])", re.DOTALL)
-    if not pattern.search(source):
-        raise ValueError("MOMENTUM_PRODUCTS list literal not found in config source")
-    return pattern.sub(lambda m: m.group(1) + _format_list_body(items) + m.group(3),
-                       source, count=1)
-
-
 async def _run() -> int:
     api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
     if not api_key:
@@ -254,7 +178,20 @@ async def _run() -> int:
     return 0
 
 
-def main() -> int:
+async def _collect_headlines_artifact(output_directory: Path) -> int:
+    headlines = await _fetch_headlines()
+    write_headlines_artifact(output_directory, headlines)
+    print(f"refresh_momentum: collected {len(headlines)} bounded headlines.")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--headlines-artifact-dir", type=Path)
+    args = parser.parse_args(argv)
+    if args.headlines_artifact_dir is not None:
+        return asyncio.run(_collect_headlines_artifact(args.headlines_artifact_dir))
+
     try:
         from dotenv import load_dotenv
         load_dotenv()

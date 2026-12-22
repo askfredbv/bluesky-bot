@@ -6,9 +6,12 @@ stands between raw model output and a source file (the injection guard),
 body), and (3) the feed fetch going through the repo's SSRF guard rather than
 around it.
 """
+import json
+
 import httpx
 import pytest
 
+import scripts.momentum_artifact as artifact
 import scripts.refresh_momentum as rm
 from scripts.refresh_momentum import rewrite_momentum_products, sanitize_products
 
@@ -105,6 +108,64 @@ def test_rewrite_replaces_body_and_stays_valid_python():
 def test_rewrite_raises_when_anchor_missing():
     with pytest.raises(ValueError):
         rewrite_momentum_products("x = 1\n", ["gpt-6"])
+
+
+_VALID_PRODUCTS = [f"model-{i}" for i in range(artifact.MIN_PRODUCTS)]
+
+
+def test_generate_candidate_failover_emits_only_bounded_json(monkeypatch, tmp_path):
+    headline_dir = tmp_path / "headlines"
+    candidate_dir = tmp_path / "candidate"
+    artifact.write_headlines_artifact(
+        headline_dir, [f"Headline {i}" for i in range(artifact.MIN_HEADLINES)])
+    responses = iter(['["only-one"]', json.dumps(_VALID_PRODUCTS)])
+
+    monkeypatch.setenv("GEMINI_API_KEY", "not-a-real-key")
+    monkeypatch.setattr(artifact, "GEMINI_MODEL_PRIORITY", ["first", "second"])
+    monkeypatch.setattr(artifact, "_request_model",
+                        lambda _model, _task, _key: next(responses))
+
+    assert artifact.generate_candidate(headline_dir, candidate_dir) is True
+    assert artifact.read_candidate_artifact(candidate_dir) == _VALID_PRODUCTS
+
+
+def test_candidate_artifact_rejects_extra_paths(tmp_path):
+    candidate_dir = tmp_path / "candidate"
+    artifact.write_candidate_artifact(candidate_dir, _VALID_PRODUCTS)
+    (candidate_dir / "extra.py").write_text("raise SystemExit\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="only candidate.json"):
+        artifact.read_candidate_artifact(candidate_dir)
+
+
+@pytest.mark.parametrize("products", [
+    ["safe-1"] * artifact.MIN_PRODUCTS,
+    ["safe-1", "unsafe\nname", *_VALID_PRODUCTS[2:]],
+    _VALID_PRODUCTS[:artifact.MIN_PRODUCTS - 1],
+])
+def test_candidate_artifact_rejects_noncanonical_products(tmp_path, products):
+    candidate_dir = tmp_path / "candidate"
+    candidate_dir.mkdir()
+    payload = {"version": artifact.ARTIFACT_VERSION, "products": products}
+    (candidate_dir / artifact.CANDIDATE_FILENAME).write_text(
+        json.dumps(payload), encoding="utf-8")
+
+    with pytest.raises(ValueError):
+        artifact.read_candidate_artifact(candidate_dir)
+
+
+def test_apply_candidate_rewrites_only_the_fixed_config(tmp_path):
+    candidate_dir = tmp_path / "candidate"
+    config_path = tmp_path / "config.py"
+    neighbour = tmp_path / "neighbour.py"
+    artifact.write_candidate_artifact(candidate_dir, _VALID_PRODUCTS)
+    config_path.write_text(_SNIPPET, encoding="utf-8")
+    neighbour.write_text("untouched = True\n", encoding="utf-8")
+
+    assert artifact.apply_candidate(candidate_dir, config_path) is True
+    assert neighbour.read_text(encoding="utf-8") == "untouched = True\n"
+    assert all(product in config_path.read_text(encoding="utf-8")
+               for product in _VALID_PRODUCTS)
 
 
 # -- Feed fetch: the transport must be the guarded one ------------------------
