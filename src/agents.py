@@ -666,7 +666,7 @@ def select_pioneer_topic(
     raw_recent = (seen_data or {}).get("pioneer_recent", [])
     if not isinstance(raw_recent, list):
         raw_recent = []  # corrupt state: treat as empty, never crash the run
-    cooldown_ids = {e["id"] for e in prune_pioneer_recent(raw_recent)}
+    cooldown_ids = _posted_pioneer_ids(prune_pioneer_recent(raw_recent))
     posted_ids = _posted_pioneer_ids(raw_recent)
 
     # 1. Date match
@@ -689,7 +689,7 @@ def _posted_pioneer_ids(raw_recent: Any) -> set:
     """Every id ever recorded as posted; a corrupt history reads as empty."""
     if not isinstance(raw_recent, list):
         return set()
-    return {e["id"] for e in raw_recent if isinstance(e, dict) and "id" in e}
+    return {e["id"] for e in raw_recent if isinstance(e, dict) and isinstance(e.get("id"), str)}
 
 
 def redraw_pioneer_topic(
