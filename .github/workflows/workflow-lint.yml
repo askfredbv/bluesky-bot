@@ -50,12 +50,13 @@ jobs:
         # unlike suppressing an audit, which would blind us to a future
         # high-confidence instance of that same class.
         #
-        # On the workflows as they stand (2026-10-21) zizmor reports 6 findings,
-        # every one of them LOW confidence, so this gate passes:
+        # Before the momentum workflow was split into four privilege-separated
+        # jobs, zizmor reported 6 findings, every one LOW confidence:
         #
-        #   - 1 `artipacked` (Medium severity): the checkout in
-        #     refresh_momentum.yml, which must keep its credential because the
-        #     job pushes a branch. Deliberate, and argued at that step.
+        #   - 1 `artipacked` (Medium severity): refresh_momentum.yml deliberately
+        #     retained a write credential so its single job could push a branch.
+        #     The split removed that exception; every checkout now opts out of
+        #     persistence and the writer authenticates only for its fixed push.
         #   - 5 `template-injection` (Informational): `steps.count-runs.outputs.*`
         #     in two `run:` blocks in schedule-health.yml. These ARE shell
         #     contexts — an earlier version of this comment wrongly called them
@@ -66,23 +67,12 @@ jobs:
         #
         # It reported 19 when this file was written: the other 14 `artipacked`
         # were real hardening debt and have been fixed rather than silenced
-        # (#204 — by then 15, because #215 added a checkout of its own). Every
-        # checkout in the repo now sets `persist-credentials: false` except the
-        # one named above.
+        # (#204 — by then 15, because #215 added a checkout of its own). The
+        # momentum split completed that work: every checkout in the repo now
+        # sets `persist-credentials: false`.
         #
-        # The gate did NOT move with that sweep, and the reason is worth
-        # recording. `artipacked` is a Low-confidence audit, so bringing the
-        # class into scope means dropping the confidence floor — and then the
-        # one checkout that must keep its credential fails the gate (verified:
-        # `--min-severity medium` exits 13 on exactly that finding). Having both
-        # would require an ignore rule on that step, which is the move this file
-        # refuses. `--min-confidence medium` does stay green, but `artipacked`
-        # is Low either way, so it would narrow nothing here while reading like
-        # it had: not taken.
-        #
-        # What that leaves open, stated plainly: a NEW workflow whose checkout
-        # forgets the flag produces a Low-confidence finding this gate does not
-        # see. The hole is one finding wide now instead of fifteen, and the fix
-        # if it ever matters is to make the exception unnecessary — not to lower
-        # the bar and suppress the one honest exception underneath it.
+        # The confidence gate did not move with that sweep: `artipacked` is a
+        # Low-confidence audit, so a new workflow that forgets the flag remains
+        # below this command's threshold. tests/test_refresh_momentum_workflow.py
+        # separately locks the security boundary for the workflow changed here.
         run: zizmor --offline --min-confidence high .github/workflows/

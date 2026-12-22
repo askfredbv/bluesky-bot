@@ -1,14 +1,24 @@
 name: Refresh Momentum Products
 
-# On-demand refresh of MOMENTUM_PRODUCTS (the flagship-model scoring list) from the
-# live news cycle, via Gemini. Opens a PR — never pushes to main — so the change
-# goes through Codex + CI + a human merge like anything else.
+# On-demand refresh of MOMENTUM_PRODUCTS (the flagship-model scoring list) from
+# the live news cycle. Four jobs keep package-index code away from both secrets
+# and repository-write authority:
+#   - collect may install runtime packages, but has only a non-persisted read token;
+#   - generate holds GEMINI_API_KEY, but installs nothing and emits bounded JSON;
+#   - validate may install dev packages, but again has only a non-persisted read token;
+#   - propose independently validates that JSON and writes only src/config.py.
+# The final change still opens a PR — never pushes to main — for human review.
 #
 # Manual only since 2026-11-16 (#254). The monthly schedule never produced a list
-# that was kept: September and October died on a missing dependency, and November's
-# was rejected (it dropped gpt-6, gemini 4 and claude opus 5). Every scheduled run
-# also needs "Actions may create PRs", which is off, and a monthly human review.
-# Run it by hand when a flagship launches, or as part of #264.
+# that was kept: September and October died on a missing dev dependency, and
+# November's was rejected after dropping three expected flagships. Run it by hand
+# when a flagship launches, or as part of #264.
+#
+# The generated lockfiles pin versions but not distribution hashes. The repo's
+# lockfile check and Dependabot regeneration both use pip-compile without
+# --generate-hashes, so requiring hashes here would break normal lock maintenance.
+# Until those paths migrate together, package-index code stays confined to the
+# secretless, read-only collect and validate jobs with no persisted credential.
 
 on:
   workflow_dispatch:
@@ -18,76 +28,239 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  refresh:
-    environment: production
+  collect:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
-      # The one checkout in this repo that deliberately KEEPS its credential, so
-      # `persist-credentials: false` would break it: the "Open a PR if the list
-      # changed" step below pushes a branch with `git push -u origin`, and git
-      # reads that credential from the `.git/config` extraheader checkout writes.
-      # Every other checkout here was swept in #204 precisely so this one reads
-      # as a decision rather than an oversight — leave it, and do not "fix" the
-      # zizmor artipacked finding it produces. Note that `gh pr create` would
-      # survive the flag, since it authenticates from GH_TOKEN in the step env;
-      # it is the `git push` that would not.
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Check out the trusted source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: '3.11'
 
-      - name: Install dependencies
-        # requirements-dev.txt, not requirements.txt: this job both RUNS the
-        # refresh (runtime deps) and validates the rewrite with ruff + pytest
-        # (dev deps) below. With the runtime lockfile alone both binaries are
-        # missing and the validate step dies with exit 127 — which is what
-        # silently killed the 2026-09-01 and 2026-10-01 runs, so the list was
-        # never refreshed and still carried "gemini 3" into October.
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements-dev.txt
+      - name: Install runtime dependencies
+        run: python -m pip install -r requirements.txt
 
-      - name: Refresh MOMENTUM_PRODUCTS
+      - name: Collect bounded headlines
+        run: >-
+          python -m scripts.refresh_momentum
+          --headlines-artifact-dir "$RUNNER_TEMP/momentum-headlines"
+
+      - name: Upload headline data
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: momentum-headlines
+          path: ${{ runner.temp }}/momentum-headlines/headlines.json
+          retention-days: 1
+
+  generate:
+    needs: collect
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      ready: ${{ steps.candidate.outputs.ready }}
+    steps:
+      - name: Check out the trusted source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+
+      - name: Download headline data outside the workspace
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: momentum-headlines
+          path: ${{ runner.temp }}/momentum-headlines
+
+      # momentum_artifact imports only the standard library and src.config.
+      # No package-index code runs in this secret-bearing job.
+      - name: Generate bounded candidate data
+        id: candidate
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python -m scripts.refresh_momentum
+        run: |
+          python -m scripts.momentum_artifact generate \
+            "$RUNNER_TEMP/momentum-headlines" \
+            "$RUNNER_TEMP/momentum-candidate"
+          if test -f "$RUNNER_TEMP/momentum-candidate/candidate.json"; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
 
-      # Validate the rewrite here, in-job. A PR opened by the workflow's own
-      # GITHUB_TOKEN does NOT re-trigger the pull_request CI (GitHub's recursion
-      # guard), so mirror those checks now — a broken rewrite fails the job and
-      # no PR is opened. (Codex, a GitHub App, still reviews the PR normally.)
-      - name: Validate the refreshed tree (mirrors CI)
+      - name: Upload candidate data
+        if: steps.candidate.outputs.ready == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: momentum-candidate
+          path: ${{ runner.temp }}/momentum-candidate/candidate.json
+          retention-days: 1
+
+  validate:
+    needs: generate
+    if: needs.generate.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the trusted source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+
+      - name: Download candidate data outside the workspace
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: momentum-candidate
+          path: ${{ runner.temp }}/momentum-candidate
+
+      - name: Reconstruct the proposed config
+        run: >-
+          python -m scripts.momentum_artifact apply
+          "$RUNNER_TEMP/momentum-candidate" src/config.py
+
+      # This job has no secret, no write permission and no persisted credential.
+      # requirements-dev.txt is intentional: the 2026-09-01 and 2026-10-01
+      # runs installed only the runtime lock, then silently died when ruff and
+      # pytest were absent. The dev lock also supplies mypy for the current gate.
+      - name: Install validation dependencies
+        run: python -m pip install -r requirements-dev.txt
+
+      # A PR opened by GITHUB_TOKEN does not trigger pull_request workflows
+      # (GitHub's recursion guard), so this read-only job runs every required
+      # source gate before the writer is allowed to push the proposed branch.
+      - name: Validate the refreshed tree
         run: |
           ruff check src/ main.py scripts/ tests/
+          mypy
           pytest -q
+
+  propose:
+    needs: [generate, validate]
+    if: needs.generate.outputs.ready == 'true' && needs.validate.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      # The #204 sweep left this workflow's old single-job checkout as the lone
+      # persisted-credential exception because it also pushed the branch. The
+      # split removes that exception: even this writer receives push authority
+      # only through an ephemeral header in the fixed push step below.
+      - name: Check out the trusted source without retaining a token
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+
+      - name: Download candidate data outside the workspace
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: momentum-candidate
+          path: ${{ runner.temp }}/momentum-candidate
+
+      # This independently rejects extra files, unknown JSON fields, unsafe
+      # names, wrong counts, symlinks and invalid source before writing the one
+      # allowlisted repository path. The writer installs no packages.
+      - name: Reconstruct the validated config
+        run: |
+          python -m scripts.momentum_artifact apply \
+            "$RUNNER_TEMP/momentum-candidate" src/config.py
+          git diff --check -- src/config.py
 
       - name: Open a PR if the list changed
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if git diff --quiet src/config.py; then
+          if git diff --quiet -- src/config.py; then
             echo "MOMENTUM_PRODUCTS unchanged — nothing to propose."
             exit 0
           fi
           BRANCH="automated/momentum-refresh-$(date -u +%Y%m%d)"
+          REMOTE_REF="refs/heads/$BRANCH"
+          COMMIT_MESSAGE="chore(config): refresh MOMENTUM_PRODUCTS from the news cycle"
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          # Supply authentication only through this process environment. The
+          # token is never persisted in .git/config or placed in an argv/URL.
+          BASIC_AUTH="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')"
+          export GIT_CONFIG_COUNT=1
+          export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $BASIC_AUTH"
+          unset BASIC_AUTH
+
+          # A same-day rerun may replace only the single bot-authored config
+          # commit created by this workflow. Preserve any manual or additional
+          # commit, and bind the push to the exact remote tip observed here.
+          REMOTE_TIP="$(git ls-remote --refs origin "$REMOTE_REF" | awk 'NR == 1 { print $1 }')"
+          LEASE="$REMOTE_REF:"
+          if test -n "$REMOTE_TIP"; then
+            git fetch --no-tags origin "$REMOTE_REF:refs/remotes/origin/$BRANCH"
+            OBSERVED_TIP="$(git rev-parse "refs/remotes/origin/$BRANCH")"
+            if test "$OBSERVED_TIP" != "$REMOTE_TIP"; then
+              echo "::error::Remote branch changed while it was being inspected; refusing to overwrite it."
+              exit 1
+            fi
+            if test "$(git show -s --format=%an "$REMOTE_TIP")" != "github-actions[bot]" ||
+               test "$(git show -s --format=%ae "$REMOTE_TIP")" != "github-actions[bot]@users.noreply.github.com" ||
+               test "$(git show -s --format=%cn "$REMOTE_TIP")" != "github-actions[bot]" ||
+               test "$(git show -s --format=%ce "$REMOTE_TIP")" != "github-actions[bot]@users.noreply.github.com" ||
+               test "$(git show -s --format=%s "$REMOTE_TIP")" != "$COMMIT_MESSAGE"; then
+              echo "::error::Existing refresh branch is not the expected bot-authored commit; refusing to overwrite it."
+              exit 1
+            fi
+            if test "$(git show -s --format=%P "$REMOTE_TIP" | wc -w)" -ne 1 ||
+               test "$(git diff-tree --no-commit-id --name-only -r "$REMOTE_TIP")" != "src/config.py"; then
+              echo "::error::Existing refresh branch contains additional history or paths; refusing to overwrite it."
+              exit 1
+            fi
+            REMOTE_PARENT="$(git rev-parse "$REMOTE_TIP^")"
+            if ! git merge-base --is-ancestor "$REMOTE_PARENT" HEAD; then
+              echo "::error::Existing refresh branch was not based on known main history; refusing to overwrite it."
+              exit 1
+            fi
+            LEASE="$REMOTE_REF:$REMOTE_TIP"
+          fi
+
           git checkout -b "$BRANCH"
           git add src/config.py
-          git commit -m "chore(config): refresh MOMENTUM_PRODUCTS from the news cycle"
-          git push -u origin "$BRANCH" --force
-          # A failed create is fine only when a PR for this branch already exists
-          # (a same-day re-run). Anything else must go red: on 2026-11-01 a bare
-          # `|| echo` turned "Actions may not create PRs" into a green run that
-          # left a pushed branch nobody was told about.
+          git commit -m "$COMMIT_MESSAGE"
+          git push --force-with-lease="$LEASE" origin "HEAD:$REMOTE_REF"
+          unset GIT_CONFIG_COUNT GIT_CONFIG_KEY_0 GIT_CONFIG_VALUE_0
+          # A failed create is acceptable only when a PR for this branch is
+          # already open (a same-day rerun). On 2026-11-01 a bare `|| echo`
+          # hid disabled Actions PR creation and left an unannounced branch.
           if ! gh pr create \
             --title "chore(config): refresh MOMENTUM_PRODUCTS from the news cycle" \
-            --body "Automated refresh of the flagship-model scoring list from recent RSS headlines (Gemini-extracted, hard-sanitised in \`scripts/refresh_momentum.py\`). **Review the diff** — merge if the new names look right, close if not. Codex reviews this PR normally. Note: the pull_request CI (ruff+pytest) does not auto-run on a bot-authored PR (GITHUB_TOKEN recursion guard) — the refresh job already ran those exact checks before opening this PR (see its logs); push any commit to the branch to re-run them here. Nothing lands on main unattended." \
+            --body "Automated refresh of the flagship-model scoring list from recent RSS headlines. The generator and writer accepted only bounded data artifacts, and the read-only validation job ran ruff, mypy and pytest before this branch was pushed. **Review the diff** — merge if the new names look right, close if not. Codex reviews this PR normally. Nothing lands on main unattended." \
             --head "$BRANCH" --base main; then
             # `gh pr view` would also match a closed or merged PR; only an open one counts.
             gh pr list --head "$BRANCH" --base main --state open --json url --jq '.[0].url // empty' | grep . || {
