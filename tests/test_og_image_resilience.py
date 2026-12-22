@@ -259,6 +259,7 @@ async def test_a_dropped_thumbnail_lets_the_curator_fallback_run(monkeypatch):
     ('<meta property="og:title" content="' + "A" * 500 + '">', "A" * 300),
     ("<title></title>", "Technical Insight"),
     ('<meta property="og:title">', "Technical Insight"),
+    ('<meta property="og:title"><title>Real title</title>', "Real title"),
 ])
 async def test_card_title_is_bounded_and_never_empty(monkeypatch, head, expected):
     _patch_url_guards(monkeypatch)
