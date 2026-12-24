@@ -31,9 +31,7 @@ git fetch origin && git checkout -b docs/release-vX.Y.Z origin/main
   | `main.py` | the startup banner: `AskFred Engine vX.Y.Z` in the `run_started` log line |
   | `pyproject.toml` | `[project] version` |
 
-- [ ] **Add a changelog line** at the end of `docs/BACKLOG_ARCHIVE.md`: the date, **vX.Y.Z — theme**, what changed and why.
-- [ ] **Check nothing current still says the old version.** Only history may remain, in `docs/BACKLOG_ARCHIVE.md`:
-  `git grep -n "OLD.VERSION"`
+- [ ] **Check nothing still says the old version:** `git grep -n "OLD.VERSION"`
 - [ ] **Title the PR `docs(release): vX.Y.Z — <theme>`.** It merges like any other PR, squashed, once the required checks (`tests`, `lockfile`) pass.
 
 ## 2. Tag and GitHub release
@@ -105,10 +103,8 @@ close the laptop**, or this step depends on remembering.
   that silently did not take:
   `gh run list --workflow="Daily Bluesky Post" --limit 5 --json databaseId,createdAt,conclusion`
   then `gh run view <id> --log | grep run_started`
-- [ ] **Record the result in the release's changelog entry** in `docs/BACKLOG_ARCHIVE.md`, naming the run
-  id. Do not tick the boxes above: this section is a reusable template, and a ticked
-  template is wrong for the next release. The changelog entry is the per-release
-  record, and a bare "verified" with no run id cannot be re-checked later.
+- [ ] **Record the result in the GitHub release notes**, naming the run id
+  (`gh release edit vX.Y.Z`). Do not tick the boxes above: this section is a reusable template.
 
 Anything this release shipped that the daily path does not exercise needs its own
 proof and will not appear in that run log — a manual probe workflow, for instance.

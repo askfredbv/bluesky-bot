@@ -1,9 +1,9 @@
 # Backlog
 
 The goal and the open queue, on one screen. The direction is
-[`PLAN_2027.md`](PLAN_2027.md) (approved 2026-11-16): read it first. Everything this file
-used to hold — closed items, findings, observations, the changelog — is in
-[`BACKLOG_ARCHIVE.md`](BACKLOG_ARCHIVE.md), as history to mine, not as limits.
+[`PLAN_2027.md`](PLAN_2027.md) (approved 2026-11-16): read it first. History is not kept in the
+tree: the archive is git history (`git show b67ac1a:docs/BACKLOG_ARCHIVE.md`), and each version
+is described in its GitHub release.
 
 ## §1 — Operating goal (since 2026-11-16)
 
