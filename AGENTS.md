@@ -13,8 +13,8 @@ model chain for generation (`claude-sonnet-5-5` primary since 2026-10-12, the Ge
 chain as fallback — see `ANTHROPIC_CHAIN_POSITION` in `src/config.py`; images stay
 Gemini-only), a private GitHub Gist for state. **The voice is the product.** Read
 `docs/PLAN_2027.md` before proposing anything: it is the direction, and it wins over
-older docs. `docs/BACKLOG.md` is the open queue; `docs/BACKLOG_ARCHIVE.md` and
-`docs/RETRO_2026-05-08.md` are history to mine, not limits.
+older docs. `docs/BACKLOG.md` is the open queue. Older history is in git, not in the tree: a comment naming
+`BACKLOG_ARCHIVE.md`, `RETRO_2026-05-08.md` or `PLAN_engagement.md` means `git show b67ac1a:docs/<file>`.
 
 **Operating goal (2026-11-16): purposeful growth and professionalism.** Reach the people
 this perspective is for, without giving in on reliability, trust or professionalism. Not
@@ -45,7 +45,7 @@ put it there; the default answer to a new direction is "yes, with a check date".
 3. **Skip rather than embarrass.** When a post fails the source check or the voice check, skip the run. Taste is judged at the monthly read, not by blocking runs.
 
    - v4.18 shipped a hardcoded `"Notes on {topic} — more soon."` placeholder for weeks
-     (`docs/RETRO_2026-05-08.md`). On generation failure, return empty and skip the
+     (retro of 2026-05-08). On generation failure, return empty and skip the
      broadcast. Flag any path that produces postable text without passing
      `_apply_voice_trim` and `validate_summary` (`src/agents.py`).
 
