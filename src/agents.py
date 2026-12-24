@@ -716,6 +716,24 @@ def redraw_pioneer_topic(
     return {"entry": rng.choice(available), "pool": "undated"}
 
 
+def pioneer_card_post(pioneer: Dict[str, Any]) -> List[str]:
+    """The card as its own post, for a run where no draft passed (#374).
+
+    The card is hand-checked text, so it needs no grounding or copy check; length
+    and voice checks still apply, and ``[]`` means skip. A dated detail leans on
+    its title and year ("Three years after release"), so those lead it.
+    """
+    entry = pioneer["entry"]
+    text = str(entry["detail"])
+    if pioneer["pool"] == "dated":
+        text = f"{entry['title']} ({entry['year']}).\n{text}"
+    if entry.get("link"):
+        text = f"{text}\n{entry['link']}"
+    if not (_validate_thread_shape([text])[0] and validate_summary(text)[0]):
+        return []
+    return _apply_voice_trim([text])
+
+
 def _copies_pioneer_note(posts: List[str], entry: Optional[Dict[str, Any]]) -> bool:
     """True when the post is the entry's own text, whole or lightly reworded.
 

@@ -26,7 +26,7 @@ cron-job.org → GitHub Actions (workflow_dispatch)
 Runs are at 09:00 and 19:00 Belgian time. `schedule-health.yml` warns on a missing or skipped run and fails when a day had no post at all.
 
 - **Scoring:** source tier, launch signals, momentum, technical depth, time decay, topic cooldown and cross-source consensus. The model picks one item from a source-mixed shortlist.
-- **True to the source:** a post may claim only what its source says. A second model checks every news and Pioneer post; a rejected draft is rewritten, and if none passes, nothing is posted. Whether a Pioneer entry is itself true is checked by hand.
+- **True to the source:** a post may claim only what its source says. A second model checks every news and Pioneer post; a rejected draft is rewritten, and if none passes, nothing is posted. A Pioneer run is the exception: it then posts the hand-checked card itself, with its link. Whether a Pioneer entry is itself true is checked by hand.
 - **Models:** `claude-sonnet-5-5` → `claude-haiku-5-5` → `gemini-3.8-flash` → `gemini-3.6-flash`. `ANTHROPIC_CHAIN_POSITION = "fallback"` puts Gemini first. Without `ANTHROPIC_API_KEY` the chain is Gemini-only.
 - **Voice:** the writing samples live in `src/config.py`; [`docs/VOICE_AUDIT.md`](docs/VOICE_AUDIT.md) describes the independent critique.
 - **Images:** Mentor and Strategist posts may carry a generated illustration (Gemini). Curator posts use a link card.
