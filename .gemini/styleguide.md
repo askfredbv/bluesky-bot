@@ -45,7 +45,7 @@ No negativity, no clickbait, no politics. A strong, specific point is welcome: s
 When a post fails the source check or the voice check, skip the run. Taste is judged at the monthly read, not by blocking runs.
 
 v4.18 shipped a hardcoded `"Notes on {topic} — more soon."` placeholder for weeks. On
-generation failure, return empty and skip the broadcast. Flag any path that produces
+generation failure, return empty and skip the broadcast (one exception: a Pioneer card is then posted as written, #374). Flag any path that produces
 postable text without passing `_apply_voice_trim` and `validate_summary`
 (`src/agents.py`).
 

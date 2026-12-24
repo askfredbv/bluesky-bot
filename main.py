@@ -26,7 +26,7 @@ from src.net_safety import canonical_url
 from src.llm import compose_model_chain
 from src.agents import (
     generate_content, generate_post_image,
-    filter_available_models, select_pioneer_topic, redraw_pioneer_topic, generate_mastodon_tags,
+    filter_available_models, select_pioneer_topic, redraw_pioneer_topic, pioneer_card_post, generate_mastodon_tags,
 )
 from src.broadcasters import post_to_bluesky, post_to_mastodon
 from src.logger import SafeLogger
@@ -425,6 +425,17 @@ async def broadcasting_stage(content_prep: ContentPrepPayload, settings: Setting
             )
             content_prep = replace(content_prep, pioneer_entry=redraw)
             content_list, chosen_topic, chosen_link = await _generate(content_prep)
+
+    # #374: still nothing, so the card itself is the post. Writers can rarely
+    # restate a short card without copying it or adding to it.
+    if not content_list and content_prep.pioneer_entry:
+        content_list = pioneer_card_post(content_prep.pioneer_entry)
+        if content_list:
+            SafeLogger.warn(
+                "pioneer_card_posted",
+                "No draft passed; posting the Pioneer card as written",
+                entry_id=content_prep.pioneer_entry["entry"]["id"],
+            )
 
     # v4.18: if generate_content returned no content (all models exhausted),
     # skip the broadcast entirely. Same philosophy as v4.15.3's

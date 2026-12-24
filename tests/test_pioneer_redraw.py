@@ -13,9 +13,10 @@ import main
 from src import agents
 from src.metrics import BroadcastResult
 from tests.test_broadcast_reservation import _creds, _settings
+from tests.test_pioneer_cards_fit import _ALREADY_POSTED
 
 _CARDS = [
-    {"id": f"card-{i}", "category": "lore", "title": f"T{i}", "detail": f"Detail {i}.", "link": "https://example.org/x"}
+    {"id": f"card-{i}", "category": "lore", "title": f"T{i}", "detail": f"Detail {i} is long enough to stand as a post.", "link": "https://example.org/x"}
     for i in range(3)
 ]
 
@@ -90,15 +91,44 @@ async def test_an_empty_first_card_is_redrawn_once_and_the_second_is_recorded(st
 
 
 @pytest.mark.asyncio
-async def test_two_empty_cards_skip_the_run_as_before(stage):
-    calls, script, _ = stage
+async def test_two_empty_cards_post_the_second_card_as_written(stage):
+    calls, script, events = stage
     script["results"] = [_EMPTY, _EMPTY]
 
     payload = await main.broadcasting_stage(_prep("card-0"), _settings(), _creds())
 
     assert len(calls) == 2  # one redraw, never a loop
+    card = calls[1]["entry"]
+    assert payload.content_list == [f"{card['detail']}\n{card['link']}"]
+    assert payload.pioneer_entry["entry"]["id"] == card["id"]
+    assert ("pioneer_card_posted", {"entry_id": card["id"]}) in events
+
+
+@pytest.mark.asyncio
+async def test_a_card_that_fails_the_checks_still_skips(stage, monkeypatch):
+    calls, script, _ = stage
+    monkeypatch.setattr(agents, "PIONEER_FACTS_UNDATED", [{**_CARDS[0], "detail": "x" * 300}])
+    prep = _prep("card-0")
+    prep.pioneer_entry["entry"] = agents.PIONEER_FACTS_UNDATED[0]
+    script["results"] = [_EMPTY]
+
+    payload = await main.broadcasting_stage(prep, _settings(), _creds())
+
     assert payload.content_list == []
     assert payload.skipped_reason
+
+
+@pytest.mark.parametrize(
+    "pool,entry",
+    [(p, e) for p, pool in (("dated", agents.PIONEER_EVENTS_DATED), ("undated", agents.PIONEER_FACTS_UNDATED)) for e in pool],
+    ids=lambda v: v["id"] if isinstance(v, dict) else v,
+)
+def test_every_real_card_can_be_posted_as_written(pool, entry):
+    if entry["id"] in _ALREADY_POSTED:
+        pytest.skip("already posted; never drawn again")
+    posts = agents.pioneer_card_post({"entry": entry, "pool": pool})
+    assert len(posts) == 1
+    assert str(entry["detail"]) in posts[0]
 
 
 @pytest.mark.asyncio
@@ -133,7 +163,7 @@ async def test_a_pool_with_nothing_else_left_skips_without_a_second_call(stage, 
     payload = await main.broadcasting_stage(_prep("card-0"), _settings(), _creds())
 
     assert len(calls) == 1
-    assert payload.content_list == []
+    assert payload.content_list == [f"{_CARDS[0]['detail']}\nhttps://example.org/x"]
 
 
 # --- the helper on its own ---------------------------------------------------
