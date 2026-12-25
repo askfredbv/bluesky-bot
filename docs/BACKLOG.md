@@ -26,7 +26,12 @@ The four 2027 objectives, how each is measured, and the six guardrails are in
 
 Anything meant to be built is a GitHub issue, not a bullet here.
 
-- [#374](https://github.com/askfredbv/bluesky-bot/issues/374) — A run whose models all fail posts nothing: the second Pioneer draw ran on 21 Dec and both cards failed
+- [#374](https://github.com/askfredbv/bluesky-bot/issues/374) — A run whose models all fail posts nothing: when both cards fail the card is now posted as written (#392), not yet exercised
+- [#393](https://github.com/askfredbv/bluesky-bot/issues/393) — Pause switch (2027 plan, due 31 Mar)
+- [#394](https://github.com/askfredbv/bluesky-bot/issues/394) — Dry-run mode (2027 plan, due 31 Mar)
+- [#395](https://github.com/askfredbv/bluesky-bot/issues/395) — Run-outcome record and a phone alert for a missed run (2027 plan, due 31 Mar)
+- [#396](https://github.com/askfredbv/bluesky-bot/issues/396) — Dependency list with a Plan B for each (2027 plan, due 31 Mar)
+- [#397](https://github.com/askfredbv/bluesky-bot/issues/397) — One rehearsed restore of the state Gist (2027 plan, due 31 Mar)
 - [#317](https://github.com/askfredbv/bluesky-bot/issues/317) — Open-work ledger
 - [#255](https://github.com/askfredbv/bluesky-bot/issues/255) — Recheck Gemini Code Assist sunset impact before 2027-01-31
 - [#379](https://github.com/askfredbv/bluesky-bot/issues/379) — Pillow advisory with no fixed release
