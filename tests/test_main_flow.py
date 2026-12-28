@@ -25,7 +25,7 @@ async def test_bluesky_preflight_failure_still_runs_downstream_posting(monkeypat
 
     class FailingAsyncClient:
         def on_session_change(self, cb): return cb
-        async def login(self, username, password):
+        async def login(self, username, password, **_):
             raise RuntimeError("login failed")
 
     async def fake_generate_content(api_key, recent_posts, mode, news_items, **kwargs):
@@ -91,7 +91,7 @@ async def test_bluesky_preflight_failure_uses_recent_posts_fallback_and_logs_err
 
     class FailingAsyncClient:
         def on_session_change(self, cb): return cb
-        async def login(self, username, password):
+        async def login(self, username, password, **_):
             raise ValueError("bad credentials")
 
     async def fake_generate_content(api_key, recent_posts, mode, news_items, **kwargs):
@@ -140,7 +140,7 @@ async def test_curator_switches_to_strategist_when_feed_volume_is_low(monkeypatc
 
     class FakeAsyncClient:
         def on_session_change(self, cb): return cb
-        async def login(self, username, password):
+        async def login(self, username, password, **_):
             return None
 
     async def fake_fetch_news(*args, **kwargs):

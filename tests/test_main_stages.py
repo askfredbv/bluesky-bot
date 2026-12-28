@@ -94,7 +94,7 @@ async def test_content_prep_stage_degrades_mode_when_news_is_low(monkeypatch):
 
     class FakeClient:
         def on_session_change(self, cb): return cb
-        async def login(self, username, password):
+        async def login(self, username, password, **_):
             return None
 
     async def fake_get_recent_posts(*args, **kwargs):
@@ -129,7 +129,7 @@ async def _afternoon_prep(monkeypatch, *, pioneer, news):
 
     class FakeClient:
         def on_session_change(self, cb): return cb
-        async def login(self, username, password):
+        async def login(self, username, password, **_):
             return None
 
     async def fake_fetch_news(seen, recent_topics, *args, **kwargs):

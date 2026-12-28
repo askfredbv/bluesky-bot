@@ -120,4 +120,7 @@ async def load_or_login(
 
     # Fresh password login — the CREATE event from the callback above
     # will persist the new session.
-    await client.login(username, password)
+    # No profile lookup: it is an AppView call nothing here reads, and a 502 on it
+    # failed an otherwise good login (2026-12-28). The cached path above keeps it:
+    # importing a session string makes no request, so the lookup is its only check.
+    await client.login(username, password, fetch_bsky_profile=False)

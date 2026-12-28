@@ -18,7 +18,7 @@ Scenarios covered:
 """
 
 import pytest
-from atproto import SessionEvent
+from atproto import AsyncClient, SessionEvent
 from atproto_client.client.session import Session
 from src import bluesky_session
 
@@ -184,3 +184,20 @@ async def test_persist_failure_on_session_change_is_non_fatal(monkeypatch):
     await bluesky_session.load_or_login(client, "user", "pass")
 
     assert client.login_calls == [{"username": "user", "password": "pass"}]
+
+
+@pytest.mark.asyncio
+async def test_password_login_survives_profile_lookup_outage(monkeypatch):
+    """Real SDK login(): a failing getProfile must not fail a password login."""
+    monkeypatch.setattr(bluesky_session, "_load_cached_session", lambda: None)
+    client = AsyncClient()
+
+    async def _session_ok(*_args):
+        return _make_session("fresh")
+
+    async def _profile_502(*_args):
+        raise RuntimeError("502 UpstreamFailure")
+
+    monkeypatch.setattr(client, "_get_and_set_session", _session_ok)
+    monkeypatch.setattr(client, "_fetch_bsky_profile", _profile_502)
+    await bluesky_session.load_or_login(client, "user", "pass")
